@@ -56,6 +56,7 @@ def check(root):
     state = read_status(root)
     required = (
         "README.md",
+        "quick-reference.html",
         "AGENTS.md",
         "platformio.ini",
         ".agents/skills/stopwatch-project/SKILL.md",

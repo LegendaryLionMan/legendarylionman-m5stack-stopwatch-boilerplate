@@ -12,6 +12,7 @@ This template provides a starting point for apps on the M5Stack StopWatch C152. 
 | SW-004 | Keep elapsed time independent of wall time. | Native coverage exercises pause, resume, reset, rollover and accumulation beyond 32 bits. Firmware uses a monotonic millisecond tick. |
 | TPL-001 | Generate a standalone project from the committed template. | Generated checkout has starter firmware, stage files, a new Git repository, and the source revision recorded in its status. |
 | TPL-002 | Verify the portable core and compile firmware with one command. | Local verification and pre-merge CI use the same entry point. Physical evidence is recorded separately in the test matrix. |
+| TPL-003 | Ship a printable owner quick reference with each new project. | The root HTML card opens offline and matches the starter controls and USB diagnostics. |
 
 ## Product decisions for a new app
 

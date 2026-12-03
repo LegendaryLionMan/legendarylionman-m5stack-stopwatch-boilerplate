@@ -2,6 +2,8 @@
 
 Start a new app on the M5Stack StopWatch with a working stopwatch core, a minimal device screen, native tests, and a project workflow that carries forward to the next checkout.
 
+[Open the printable HTML quick reference](quick-reference.html) for the starter watch controls and USB startup check.
+
 ## Start a project
 
 From a committed copy of this template, run:

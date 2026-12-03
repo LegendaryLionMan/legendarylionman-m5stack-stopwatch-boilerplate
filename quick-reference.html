@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M5Stack StopWatch Quick Reference</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f5f2;
+      --ink: #172321;
+      --secondary: #425451;
+      --border: #cfd9d5;
+      --accent: #145d53;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem/1.55 system-ui, sans-serif;
+    }
+    main { width: min(100% - 2rem, 54rem); margin: 2.5rem auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    header p { margin: 0; color: var(--accent); font-weight: 700; }
+    h1 { margin: .25rem 0 .75rem; font-size: clamp(2rem, 6vw, 3.35rem); line-height: 1.05; }
+    h2 { font-size: 1.22rem; margin: 0 0 .65rem; }
+    button {
+      padding: .5rem .85rem;
+      border: 1px solid var(--accent);
+      border-radius: .35rem;
+      color: var(--accent);
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+    }
+    button:hover { background: #dcebe5; }
+    .overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
+    figure { margin: 0; text-align: center; align-self: center; }
+    .dial {
+      width: min(100%, 13rem);
+      aspect-ratio: 1;
+      margin-inline: auto;
+      border: .3rem solid #315b53;
+      border-radius: 50%;
+      background: #101b19;
+      color: #e1fff1;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: .1rem;
+    }
+    samp { font: 700 clamp(1.75rem, 6vw, 2.55rem)/1.2 ui-monospace, monospace; }
+    .state { font-size: .85rem; letter-spacing: .09em; }
+    figcaption { margin-top: .5rem; color: var(--secondary); font-size: .9rem; }
+    dl, dd { margin: 0; }
+    dt { color: var(--accent); font-weight: 700; }
+    dd { margin-top: .2rem; }
+    dl div { padding: .7rem 0; border-top: 1px solid var(--border); }
+    .diagnostics { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+    ol { margin: 0 0 .75rem; padding-inline-start: 1.35rem; }
+    li + li { margin-top: .35rem; }
+    a { color: var(--accent); text-underline-offset: .16em; }
+    code { overflow-wrap: anywhere; }
+    @media (max-width: 35rem) {
+      main { margin-block: 1.3rem; }
+      .overview { grid-template-columns: 1fr; }
+    }
+    @media print {
+      :root { --paper: white; --ink: black; --secondary: #252525; --accent: #1b3a35; }
+      main { width: auto; margin: 0; }
+      button { display: none; }
+      .overview { grid-template-columns: 2fr 3fr; }
+      .dial { background: white; color: black; }
+      figure, section, dl div { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p>M5Stack StopWatch · Starter firmware</p>
+      <h1>Quick reference</h1>
+      <button type="button" onclick="window.print()">Print card</button>
+    </header>
+    <div class="overview">
+      <figure>
+        <div class="dial">
+          <samp>00:00.0</samp>
+          <span class="state">PAUSED</span>
+        </div>
+        <figcaption>Elapsed minutes, seconds, and tenths</figcaption>
+      </figure>
+      <section aria-labelledby="controls">
+        <h2 id="controls">Controls</h2>
+        <dl>
+          <div><dt>Button A · Start or pause</dt>
+            <dd>Press to start timing. Press again to pause. The next press resumes from the displayed time.</dd></div>
+          <div><dt>Button B · Reset</dt>
+            <dd>Press to return to zero. A running timer continues from zero. A paused timer stays paused.</dd></div>
+        </dl>
+      </section>
+    </div>
+    <section class="diagnostics" aria-labelledby="usb">
+      <h2 id="usb">USB startup check</h2>
+      <ol>
+        <li>Connect the watch with a USB data cable and run <code>pio device list</code> to identify its port.</li>
+        <li>Open <code>pio device monitor -p COMx -b 115200</code> with the actual port. Reset the watch if you attached after boot.</li>
+        <li>Look for <code>StopWatch ready</code> with the panel size and PSRAM. The watch should show zero in the paused state.</li>
+      </ol>
+      <a href="04.%20Documentation/DEVELOPMENT.md">Open build and recovery instructions</a>
+    </section>
+  </main>
+</body>
+</html>

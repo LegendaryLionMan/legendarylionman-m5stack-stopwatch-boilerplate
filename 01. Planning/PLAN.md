@@ -5,7 +5,7 @@
 | Milestone | Result |
 |---|---|
 | Discover | Compare all six sibling checkouts and record reusable patterns and gaps. |
-| Assemble | Deliver a neutral timer, independently buildable targets, stage documents, a project generator, and GitHub CI. |
+| Assemble | Deliver a neutral timer, independently buildable targets, stage documents, an owner quick reference (TPL-003), a project generator, and GitHub CI. |
 | Qualify | Run the fresh-copy, host, firmware compile, and real-watch smoke checks. Record flashed revision, panel dimensions, PSRAM, USB, and button behavior. |
 | Pilot | Create a throwaway derivative or use the next approved app. Track which files needed edits and which setup steps still required reverse engineering. |
 | Extend | Use pilot evidence to decide the first optional module and keep the basic project fast to scaffold and verify. |
