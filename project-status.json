@@ -1,0 +1,6 @@
+{
+  "name": "M5Stack StopWatch template",
+  "kind": "template",
+  "stage": "03",
+  "focus": "Qualify the starter firmware with a physical StopWatch smoke test before choosing a pilot project."
+}

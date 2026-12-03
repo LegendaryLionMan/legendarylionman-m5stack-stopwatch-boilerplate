@@ -1,0 +1,41 @@
+# M5Stack StopWatch starter
+
+Start a new app on the M5Stack StopWatch with a working stopwatch core, a minimal device screen, native tests, and a project workflow that carries forward to the next checkout.
+
+## Start a project
+
+From a committed copy of this template, run:
+
+```powershell
+python tools/project.py new "My Watch" ../m5stack-stopwatch-mywatch
+cd ../m5stack-stopwatch-mywatch
+python tools/project.py status
+```
+
+The command copies tracked files from the template revision, records that revision, and initializes a new Git repository on `main`. The starter firmware is already included. Set the new product’s purpose, target hardware, and acceptance criteria in [Requirements](00.%20Requirements/REQUIREMENTS.md).
+
+## Build and test
+
+Install Python 3.10 or later, PlatformIO Core, and a host C++ compiler on PATH. On Windows, the reference host uses MSYS2 UCRT64's `g++`. Run from the repository root.
+
+```powershell
+python tools/project.py check
+python tools/project.py verify
+```
+
+`verify` runs the native tests, runs the native console demo, and builds the ESP32 firmware. Use `--native-only` for the fast host loop. See [Testing](03.%20Testing/TESTING.md) for physical checks and [Setup and architecture](04.%20Documentation/DEVELOPMENT.md) for flashing and recovery.
+
+## Project workflow
+
+| Stage | Working document |
+|---|---|
+| 00. Requirements | [Product scope and acceptance](00.%20Requirements/REQUIREMENTS.md) |
+| 01. Planning | [Plan and decisions](01.%20Planning/PLAN.md), [ideas and experiments](01.%20Planning/IDEAS.md) |
+| 02. Implementation | [Firmware and boundaries](02.%20Implementation/README.md) |
+| 03. Testing | [Test matrix and evidence](03.%20Testing/TESTING.md) |
+| 04. Documentation | [Setup, architecture, and troubleshooting](04.%20Documentation/DEVELOPMENT.md) |
+| 05. Go-Live | [GitHub and release checklist](05.%20Go-Live/RELEASE.md) |
+
+Read [AGENTS.md](AGENTS.md) when handing the project to an agent. See the [project review](01.%20Planning/PROJECT-REVIEW.md) for the evidence behind the starter choices.
+
+When work changes stages, update the current focus with `python tools/project.py set-stage 01 "Plan the first user flow and its checks"`.

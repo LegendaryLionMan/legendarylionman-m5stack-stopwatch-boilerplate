@@ -1,0 +1,20 @@
+# Requirements
+
+## Product brief
+
+This template provides a starting point for apps on the M5Stack StopWatch C152. Its first user flow proves that the watch can boot, display an elapsed time, and respond to its two programmable buttons. A new project should replace this brief with its purpose, intended user, device revision, smallest useful feature, and explicit exclusions. Keep the starter checks that still apply.
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| SW-001 | Boot to a legible elapsed-time display on the StopWatch. | Cold boot shows `00:00.0` and reports panel size and PSRAM over USB. The display is legible inside the circular area. |
+| SW-002 | Start or pause with button A. | Repeated presses toggle once per press. The elapsed value holds while paused and resumes from its previous value. |
+| SW-003 | Reset elapsed time with button B. | The elapsed value returns to zero. Reset preserves whether the timer was running or paused. |
+| SW-004 | Keep elapsed time independent of wall time. | Native coverage exercises pause, resume, reset, rollover and accumulation beyond 32 bits. Firmware uses a monotonic millisecond tick. |
+| TPL-001 | Generate a standalone project from the committed template. | Generated checkout has starter firmware, stage files, a new Git repository, and the source revision recorded in its status. |
+| TPL-002 | Verify the portable core and compile firmware with one command. | Local verification and pre-merge CI use the same entry point. Physical evidence is recorded separately in the test matrix. |
+
+## Product decisions for a new app
+
+- List each required peripheral, input gesture, offline behavior, and data source. Mark optional features explicitly.
+- Define budgets for interaction latency, memory, and battery life where they affect acceptance. Record the measurement setup beside each budget.
+- For saved data, identify what persists, how upgrades are handled, and how recovery is verified. For a companion or network integration, identify where secrets live and what a disconnected user sees.

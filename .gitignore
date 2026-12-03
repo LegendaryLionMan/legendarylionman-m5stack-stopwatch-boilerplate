@@ -1,0 +1,17 @@
+/.pio/
+/.venv/
+/.idea/
+/.vscode/
+*.local
+*.local.json
+*.local.h
+.env
+.env.*
+!.env.example
+watch_config.h
+__pycache__/
+*.py[cod]
+/artifacts/
+/sim_save.json
+*.pem
+*.key

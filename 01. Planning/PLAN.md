@@ -1,0 +1,32 @@
+# Plan and decisions
+
+## Template milestones
+
+| Milestone | Result |
+|---|---|
+| Discover | Compare all six sibling checkouts and record reusable patterns and gaps. |
+| Assemble | Deliver a neutral timer, independently buildable targets, stage documents, a project generator, and GitHub CI. |
+| Qualify | Run the fresh-copy, host, firmware compile, and real-watch smoke checks. Record flashed revision, panel dimensions, PSRAM, USB, and button behavior. |
+| Pilot | Create a throwaway derivative or use the next approved app. Track which files needed edits and which setup steps still required reverse engineering. |
+| Extend | Use pilot evidence to decide the first optional module and keep the basic project fast to scaffold and verify. |
+
+For a new app, replace the milestones with small slices that each have an acceptance check. Link work to requirement IDs and put the next slice in `project-status.json`.
+
+## Decisions
+
+| Decision | Rationale and revisit condition |
+|---|---|
+| One PlatformIO project at the repository root | Existing tooling keeps a familiar invocation. Firmware and native tests sit in their lifecycle folders. |
+| Plain C++ timer, simple M5GFX device screen, console demo | A fresh project can compile and exercise the device path without SDL or LVGL. Revisit when a pilot needs repeatable shared UI or native screenshots. |
+| Board runtime dimensions drive layout | Vendor specifications and prior simulator layouts differ. Capture the detected size at smoke test and use it for any future simulator baseline. |
+| Stage in a small checked manifest | An agent can resume from the same state and see the current focus. Stage marks the current work, and earlier requirements can still change. |
+| Single local and CI verification entry point | Both callers run the same tests and build. Add device-specific evidence when a device is present. |
+
+## Stage handoffs
+
+- Requirements to Planning when the core flow and acceptance are written.
+- Planning to Implementation when the first slice, relevant risks, and test approach are identified.
+- Implementation to Testing when the slice builds and reviewers can reproduce it.
+- Testing to Documentation when results and remaining physical checks are recorded.
+- Documentation to Go-Live when setup, behavior, and known gaps match the build.
+- Go-Live to the next cycle after recording the published revision or the decision to keep the build local.

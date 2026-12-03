@@ -1,0 +1,19 @@
+# GitHub and release checklist
+
+## Repository setup
+
+- [ ] Confirm the Git author, default branch, repository name, owner, and visibility.
+- [ ] Review tracked files, local config exclusions, and third-party notices. Choose a license before public distribution.
+- [ ] When using GitHub, attach the selected remote, verify push targets, and configure the available branch settings to require the `verify` job.
+- [ ] Open a PR with requirement IDs, verification evidence, known gaps, and documentation changes.
+
+## Firmware distribution
+
+- [ ] Record the commit, PlatformIO environment, board revisions tested, and verification results.
+- [ ] Confirm cold boot, input, upload recovery, and any power or data migration behavior required for this release.
+- [ ] Choose and record the version and prepare release notes.
+- [ ] Describe install and rollback steps, including partition or persisted-data implications if relevant.
+- [ ] Prepare firmware artifacts from the release commit and record checksums and any flashing offsets required by the chosen method.
+- [ ] Record the tag, release URL, and artifact names after publishing.
+
+The repository’s GitHub workflow builds and tests on push and pull request. Release packaging and publishing are deliberate release tasks.
