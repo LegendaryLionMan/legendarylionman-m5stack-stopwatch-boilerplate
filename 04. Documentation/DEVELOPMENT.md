@@ -11,6 +11,8 @@ pio device monitor -p COMx -b 115200
 
 The watch starts at zero. Button A starts or pauses, and B resets. Firmware logs the detected geometry and PSRAM once during startup. A serial monitor attached after boot may need a reset to see the startup message. Close it before the next upload. For recovery on the C152, use the [M5Stack download-mode procedure](https://docs.m5stack.com/en/core/StopWatch).
 
+Use the normal PlatformIO upload command for the firmware and its generated bootloader. With the pinned ESP32 toolchain, the C152 build uses QIO flash with OPI PSRAM and PlatformIO uploads the bootloader in DIO mode. Forcing QIO into that bootloader header caused watchdog resets during qualification. After upload, capture the `StopWatch ready` line as well as the flash verification result.
+
 Use the same upload command with the environment you chose from [Optional StopWatch modules](../02.%20Implementation/MODULES.md). For a physical qualification run, use the actual firmware built from a fresh generated project and record the board revision and selected environment. Keep host test results and physical results in the test log.
 
 ## Board bring-up

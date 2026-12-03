@@ -4,10 +4,10 @@ The `m5stack-stopwatch` firmware and `native` console demo are the default. A ge
 
 | Module | Check | Device profile | Physical verification |
 |---|---|---|---|
-| LVGL/SDL | `python tools/project.py verify --module lvgl` | `m5stack-stopwatch-lvgl` | Cold boot, actual geometry, touch and buttons pending |
-| Power telemetry | `python tools/project.py verify --module power` | `m5stack-stopwatch-power` | USB attach/detach, battery readings and availability pending |
-| USB setup | `python tools/project.py verify --module setup` | `m5stack-stopwatch-setup` | Browser-to-watch serial and persistence across restart pending |
-| Hotspot setup | `python tools/project.py verify --module setup-ap` | `m5stack-stopwatch-setup-ap` | Separate client, session key, timer and disconnect pending |
+| LVGL/SDL | `python tools/project.py verify --module lvgl` | `m5stack-stopwatch-lvgl` | USB boot, 468×468 geometry and first frame submission confirmed. Visible display, touch, buttons and battery cold boot pending. |
+| Power telemetry | `python tools/project.py verify --module power` | `m5stack-stopwatch-power` | Battery and VBUS sampled with USB attached using the Setup profile. Battery-only readings and attach/detach transitions pending. |
+| USB setup | `python tools/project.py verify --module setup` | `m5stack-stopwatch-setup` | Device-side USB protocol and brightness persistence confirmed. Browser-to-watch connection pending. |
+| Hotspot setup | `python tools/project.py verify --module setup-ap` | `m5stack-stopwatch-setup-ap` | Boot and USB setup fallback confirmed. Separate Wi-Fi client, session key, expiry and disconnect pending. |
 
 Each hardware-dependent profile needs a fresh device test from a generated project before it qualifies as ready to enable. See [Testing](../03.%20Testing/TESTING.md) for the acceptance checks.
 

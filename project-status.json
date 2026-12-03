@@ -2,5 +2,5 @@
   "name": "M5Stack StopWatch template",
   "kind": "template",
   "stage": "03",
-  "focus": "Verify the approved modules from a generated project, then qualify startup and module behavior on a physical C152."
+  "focus": "Complete physical C152 display and input checks, battery transitions, and live browser and hotspot acceptance."
 }
