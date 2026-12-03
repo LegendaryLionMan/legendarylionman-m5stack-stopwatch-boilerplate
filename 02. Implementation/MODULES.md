@@ -4,7 +4,7 @@ The `m5stack-stopwatch` firmware and `native` console demo are the default. A ge
 
 | Module | Check | Device profile | Physical verification |
 |---|---|---|---|
-| LVGL/SDL | `python tools/project.py verify --module lvgl` | `m5stack-stopwatch-lvgl` | USB boot, 468×468 geometry and first frame submission confirmed. Visible display, touch, buttons and battery cold boot pending. |
+| LVGL/SDL | `python tools/project.py verify --module lvgl` | `m5stack-stopwatch-lvgl` | USB boot and 468×468 geometry confirmed. Wearer confirmed the visible timer, physical buttons and on-screen controls. Battery cold boot pending. |
 | Power telemetry | `python tools/project.py verify --module power` | `m5stack-stopwatch-power` | Battery and VBUS sampled with USB attached using the Setup profile. Battery-only readings and attach/detach transitions pending. |
 | USB setup | `python tools/project.py verify --module setup` | `m5stack-stopwatch-setup` | Device-side USB protocol and brightness persistence confirmed. Browser-to-watch connection pending. |
 | Hotspot setup | `python tools/project.py verify --module setup-ap` | `m5stack-stopwatch-setup-ap` | Boot and USB setup fallback confirmed. Separate Wi-Fi client, session key, expiry and disconnect pending. |

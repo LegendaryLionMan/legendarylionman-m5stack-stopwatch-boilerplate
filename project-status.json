@@ -2,5 +2,5 @@
   "name": "M5Stack StopWatch template",
   "kind": "template",
   "stage": "03",
-  "focus": "Complete physical C152 display and input checks, battery transitions, and live browser and hotspot acceptance."
+  "focus": "Complete C152 battery startup and telemetry checks, and live browser and hotspot acceptance."
 }
