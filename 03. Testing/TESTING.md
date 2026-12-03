@@ -34,3 +34,9 @@ When adding hardware features, add acceptance cases that exercise their actual p
 ## Project evidence
 
 For a new app, log evidence here for that app’s own revision.
+
+| Date | Scope | Result |
+|---|---|---|
+| 2026-12-03 | Windows, approved modules at `6b843a5` | Three portable timing tests and the console demo passed. The SDL replay passed both pointer scenarios and all six reference hashes. Six Chromium companion tests passed. The separate owner card fit both tested widths and printed on one page. The embedded companion was decoded and matched the desktop page. |
+| 2026-12-03 | Generated archive at `6b843a5` | `python tools/project.py check-generation` passed for a generated directory with spaces. Verified stage, Git branch, module files, and owner card links. |
+| 2026-12-03 | ESP32 profile qualification | An ESP32 multi-profile run reported build failures including an LVGL link failure. Isolate and rerun each profile from the committed revision before reporting firmware readiness. Physical acceptance is pending. |
