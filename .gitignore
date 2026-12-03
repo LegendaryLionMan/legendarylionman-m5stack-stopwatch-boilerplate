@@ -10,6 +10,7 @@
 !.env.example
 watch_config.h
 __pycache__/
+node_modules/
 *.py[cod]
 /artifacts/
 /sim_save.json

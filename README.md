@@ -14,7 +14,7 @@ cd ../m5stack-stopwatch-mywatch
 python tools/project.py status
 ```
 
-The command copies tracked files from the template revision, records that revision, and initializes a new Git repository on `main`. The starter firmware is already included. Set the new product’s purpose, target hardware, and acceptance criteria in [Requirements](00.%20Requirements/REQUIREMENTS.md).
+The command copies tracked files from the template revision, records that revision, and initializes a new Git repository on `main`. The starter firmware is already included. Set the new product's purpose, target hardware, and acceptance criteria in [Requirements](00.%20Requirements/REQUIREMENTS.md). On the source template, `python tools/project.py check-generation` checks a fresh checkout from the current commit.
 
 ## Build and test
 
@@ -26,6 +26,8 @@ python tools/project.py verify
 ```
 
 `verify` runs the native tests, runs the native console demo, and builds the ESP32 firmware. Use `--native-only` for the fast host loop. See [Testing](03.%20Testing/TESTING.md) for physical checks and [Setup and architecture](04.%20Documentation/DEVELOPMENT.md) for flashing and recovery.
+
+Choose an [optional module](02.%20Implementation/MODULES.md) when the new app needs a graphical LVGL/SDL preview, power diagnostics, or an owner setup companion. The default firmware and console demo stay available. Module verification is explicit, for example `python tools/project.py verify --module lvgl`.
 
 ## Project workflow
 

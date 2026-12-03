@@ -12,7 +12,13 @@ Run from the repository root. Keep observed evidence with the date, tested revis
 | SW-001 | Watch recovery | Reset while USB is attached, confirm logging resumes, then cold boot on battery. |
 | TPL-001 | Fresh checkout | Generate to a new directory, check stage `00`, Git root and source revision, and run the checks in the resulting checkout. |
 | TPL-002 | Repeatability | Run `python tools/project.py verify` locally, then inspect the GitHub Actions job when a remote is used. |
-| TPL-003 | Owner quick reference | Open `quick-reference.html` offline. Check the control labels, serial instructions, narrow-screen layout, and print output. |
+| TPL-003 | Owner quick reference | Open `quick-reference.html` offline. Review control labels and serial instructions. Run `python tools/check_owner_card.py` for narrow/desktop layout and one-page print checks. |
+| SW-005 | Bring-up evidence | Record available USB stage reports, panel geometry and PSRAM. Observe the screen and physical controls on the same boot. |
+| TPL-004 | Generated module contents | Generate at a clean path with spaces. Run `check` and `verify` with each adopted module and confirm all dependencies and documentation ship. |
+| MOD-001 | Graphical profile | Run the SDL replay and compare pixels. On the watch, cold boot and exercise touch and A/B. Check round safe area and asymmetric pointer edge cases. |
+| MOD-002 | Power profile | Observe USB attached, detached, and reattached. Compare valid battery/VBUS and charge values and read failures. Check sample cadence and that the timer stays responsive. |
+| MOD-003 | USB setup | Verify request correlation and error handling in the browser harness. On the generated watch, read status, set brightness, restart, read again, and verify recovery after disconnect. |
+| MOD-003 | Watch hotspot | Confirm the embedded HTML matches the desktop source. On the generated watch, check a short B reset and a held B setup gesture without a reset. Open the page from a separate client. Check the session key, wrong-key rejection, stop and expiry. |
 
 When adding hardware features, add acceptance cases that exercise their actual peripherals and conditions. Examples include unplugged sleep and wake, a real phone for BLE, Wi-Fi reconnect, recording on the device, and installing over earlier saves.
 

@@ -2,5 +2,5 @@
   "name": "M5Stack StopWatch template",
   "kind": "template",
   "stage": "03",
-  "focus": "Qualify the starter firmware with a physical StopWatch smoke test before choosing a pilot project."
+  "focus": "Verify the approved modules from a generated project, then qualify startup and module behavior on a physical C152."
 }

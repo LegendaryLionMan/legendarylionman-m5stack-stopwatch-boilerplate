@@ -11,6 +11,8 @@ pio device monitor -p COMx -b 115200
 
 The watch starts at zero. Button A starts or pauses, and B resets. Firmware logs the detected geometry and PSRAM once during startup. A serial monitor attached after boot may need a reset to see the startup message. Close it before the next upload. For recovery on the C152, use the [M5Stack download-mode procedure](https://docs.m5stack.com/en/core/StopWatch).
 
+Use the same upload command with the environment you chose from [Optional StopWatch modules](../02.%20Implementation/MODULES.md). For a physical qualification run, use the actual firmware built from a fresh generated project and record the board revision and selected environment. Keep host test results and physical results in the test log.
+
 ## Board bring-up
 
 The C152 vendor documentation lists the internal I²C bus on GPIO47/48, M5IOE1 on `0x4F`, and the CO5300 panel. The starter follows the prior local bring-up sequence with a bounded primary/alternate expander probe, then touch reset, OLED reset, and OLED rail setup before `M5.begin()`. Review the GPIO mapping and board identification before reusing this adapter on another model or revision. [M5Stack C152 hardware reference](https://docs.m5stack.com/en/core/StopWatch)

@@ -1,6 +1,8 @@
 """Local project status, verification, and template generation."""
 
 import argparse
+import gzip
+from html.parser import HTMLParser
 import io
 import json
 import os
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_FILE = "project-status.json"
@@ -22,6 +25,43 @@ STAGES = {
     "04": "04. Documentation/DEVELOPMENT.md",
     "05": "05. Go-Live/RELEASE.md",
 }
+MODULE_TARGETS = {
+    "lvgl": "m5stack-stopwatch-lvgl",
+    "power": "m5stack-stopwatch-power",
+    "setup": "m5stack-stopwatch-setup",
+    "setup-ap": "m5stack-stopwatch-setup-ap",
+}
+FIRMWARE = "02. Implementation/firmware"
+
+
+class QuickReference(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.sections = set()
+        self.references = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "h2" and attributes.get("id"):
+            self.sections.add(attributes["id"])
+        if tag in {"a", "img", "link", "script"}:
+            attribute = "href" if tag in {"a", "link"} else "src"
+            if attributes.get(attribute):
+                self.references.append((tag, attributes[attribute]))
+
+
+def check_owner_card(root):
+    card = QuickReference()
+    card.feed((root / "quick-reference.html").read_text(encoding="utf-8"))
+    if not {"controls", "usb"}.issubset(card.sections):
+        raise ValueError("The owner card needs controls and USB diagnostics sections.")
+    for tag, reference in card.references:
+        link = urlsplit(reference)
+        if link.scheme or link.netloc:
+            if tag != "a":
+                raise ValueError(f"The owner card needs a local asset for offline use: {reference}")
+        elif link.path and not (root / unquote(link.path)).is_file():
+            raise ValueError(f"Broken owner card reference: {reference}")
 
 
 def read_status(root):
@@ -59,6 +99,21 @@ def check(root):
         "quick-reference.html",
         "AGENTS.md",
         "platformio.ini",
+        "02. Implementation/MODULES.md",
+        "companion/index.html",
+        "tools/embed_companion.py",
+        "tools/check_owner_card.py",
+        "tools/lvgl_sdl_flags.py",
+        "tools/lvgl_replay.py",
+        "03. Testing/companion/package.json",
+        "03. Testing/companion/package-lock.json",
+        "03. Testing/companion/companion.test.cjs",
+        f"{FIRMWARE}/include/lv_conf.h",
+        f"{FIRMWARE}/include/stopwatch_modules/lvgl/timer_view.h",
+        *(f"{FIRMWARE}/include/stopwatch_modules/{module}.h" for module in ("display", "power", "setup")),
+        *(f"{FIRMWARE}/src/modules/{source}.cpp" for source in (
+            "display_view", "display_native", "display_esp32", "power", "setup",
+        )),
         ".agents/skills/stopwatch-project/SKILL.md",
         ".github/workflows/verify.yml",
         *STAGES.values(),
@@ -66,6 +121,7 @@ def check(root):
     missing = [item for item in required if not (root / item).is_file()]
     if missing:
         raise ValueError("Missing project files: " + ", ".join(missing))
+    check_owner_card(root)
     return state
 
 
@@ -79,20 +135,51 @@ def show_status(state):
         print(f"Template revision: {state['template_revision']}")
 
 
-def verify(native_only):
+def run(command):
+    print("Running " + subprocess.list2cmdline([str(part) for part in command]), flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def build_folder():
+    return Path(os.environ.get("PLATFORMIO_BUILD_DIR", ROOT / ".pio" / "build"))
+
+
+def check_embedded_companion():
+    header = build_folder() / MODULE_TARGETS["setup-ap"] / "stopwatch_companion_html.h"
+    generated = header.read_text(encoding="utf-8")
+    encoded = bytes(int(byte, 16) for byte in re.findall(r"\b0x([0-9a-f]{2})\b", generated))
+    companion = (ROOT / "companion/index.html").read_text(encoding="utf-8")
+    if gzip.decompress(encoded) != companion.encode("utf-8"):
+        raise ValueError("The embedded setup page differs from the desktop companion.")
+    print("The embedded setup page matches the desktop companion.")
+
+
+def verify(native_only, modules):
     check(ROOT)
     pio = shutil.which("pio") or shutil.which("platformio")
     if not pio:
         raise ValueError("Install PlatformIO Core and put pio on PATH.")
-    commands = [
-        ("test", "-e", "native"),
-        ("run", "-e", "native", "-t", "exec"),
-    ]
+    run([pio, "test", "-e", "native"])
+    run([pio, "run", "-e", "native", "-t", "exec"])
+    if "lvgl" in modules:
+        run([pio, "run", "-e", "native-lvgl"])
+        program = "program.exe" if os.name == "nt" else "program"
+        executable = build_folder() / "native-lvgl" / program
+        with tempfile.TemporaryDirectory(prefix="stopwatch-lvgl-") as scratch:
+            run([sys.executable, "tools/lvgl_replay.py", executable, scratch])
+    if {"setup", "setup-ap"}.intersection(modules):
+        node = shutil.which("node")
+        if not node:
+            raise ValueError("Install Node.js to run the companion browser checks.")
+        run([sys.executable, "tools/check_owner_card.py"])
+        run([node, "--test", "03. Testing/companion/companion.test.cjs"])
     if not native_only:
-        commands.append(("run", "-e", "m5stack-stopwatch"))
-    for command in commands:
-        print("Running pio " + " ".join(command), flush=True)
-        subprocess.run([pio, *command], cwd=ROOT, check=True)
+        run([pio, "run", "-e", "m5stack-stopwatch"])
+        for module in MODULE_TARGETS:
+            if module in modules:
+                run([pio, "run", "-e", MODULE_TARGETS[module]])
+        if "setup-ap" in modules:
+            check_embedded_companion()
 
 
 def new_project(name, destination):
@@ -138,16 +225,43 @@ def new_project(name, destination):
     print(f"Created {destination} from {revision}")
 
 
+def check_generation():
+    if check(ROOT)["kind"] != "template":
+        print("Generation check applies to the source template.")
+        return
+    with tempfile.TemporaryDirectory(prefix="stopwatch-generation-") as temp:
+        checkout = Path(temp) / "Generated StopWatch"
+        new_project("Generation smoke test", checkout)
+        state = check(checkout)
+        branch = subprocess.check_output(
+            ["git", "branch", "--show-current"], cwd=checkout, text=True
+        ).strip()
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+        if (
+            branch != "main" or state["stage"] != "00"
+            or state["template_revision"] != revision or (checkout / ".pio").exists()
+        ):
+            raise ValueError("Generated project has unexpected Git, stage, or build state.")
+        print("Generated project passed layout, module, and Git checks.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="Show the current stage and document.")
     commands.add_parser("check", help="Validate status and lifecycle files.")
+    commands.add_parser("check-generation", help="Check a fresh project from the committed template.")
     stage = commands.add_parser("set-stage", help="Record a stage and its current focus.")
     stage.add_argument("stage", choices=STAGES)
     stage.add_argument("focus")
     verification = commands.add_parser("verify", help="Run native and firmware checks.")
     verification.add_argument("--native-only", action="store_true")
+    verification.add_argument(
+        "--module", action="append", choices=MODULE_TARGETS, default=[],
+        help="Add checks for an opt-in module. Repeat to check several.",
+    )
     new = commands.add_parser("new", help="Start a project from the committed template.")
     new.add_argument("name")
     new.add_argument("destination", type=Path)
@@ -159,6 +273,8 @@ def main():
         elif args.command == "check":
             check(ROOT)
             print("Project files and status are valid.")
+        elif args.command == "check-generation":
+            check_generation()
         elif args.command == "set-stage":
             if not args.focus.strip():
                 raise ValueError("Describe the focus of the stage.")
@@ -167,7 +283,7 @@ def main():
             write_status(ROOT, state)
             show_status(state)
         elif args.command == "verify":
-            verify(args.native_only)
+            verify(args.native_only, set(args.module))
         elif args.command == "new":
             new_project(args.name, args.destination)
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
