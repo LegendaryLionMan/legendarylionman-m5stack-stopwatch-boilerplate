@@ -36,6 +36,6 @@ python tools/project.py verify
 | 04. Documentation | [Setup, architecture, and troubleshooting](04.%20Documentation/DEVELOPMENT.md) |
 | 05. Go-Live | [GitHub and release checklist](05.%20Go-Live/RELEASE.md) |
 
-Read [AGENTS.md](AGENTS.md) when handing the project to an agent. See the [project review](01.%20Planning/PROJECT-REVIEW.md) for the evidence behind the starter choices.
+Read [AGENTS.md](AGENTS.md) when handing the project to an agent. See the [project review](01.%20Planning/PROJECT-REVIEW.md) for the evidence behind the starter choices and the [M5Stack ecosystem map](04.%20Documentation/M5STACK-ECOSYSTEM.md) for official tools, community repositories, and telemetry references.
 
 When work changes stages, update the current focus with `python tools/project.py set-stage 01 "Plan the first user flow and its checks"`.

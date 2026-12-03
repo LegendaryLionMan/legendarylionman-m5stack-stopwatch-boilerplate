@@ -21,4 +21,6 @@ If the panel is dark, capture startup over USB and distinguish expander failure,
 
 ## Maintainer notes
 
+Use the [M5Stack ecosystem map](M5STACK-ECOSYSTEM.md) to find official tools and examples, community implementations, and the upstream APIs behind the sibling projects' telemetry.
+
 Keep secrets in ignored local configuration or in the platform’s credential store. Commit only blank or synthetic sample values. Use GitHub’s CI logs for checkout, compiler, and build evidence. Append flashed-device and wearer results to the test log.
