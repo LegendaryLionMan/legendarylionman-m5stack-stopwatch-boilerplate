@@ -19,7 +19,8 @@ When adding hardware features, add acceptance cases that exercise their actual p
 
 | Date | Scope | Result |
 |---|---|---|
-| 2026-12-03 | Windows host, initial starter firmware | `python tools/project.py verify` passed. Three native tests passed. The console demo reported 1500 ms. The ESP32 build reported 22,392 bytes RAM and 531,777 bytes flash. |
+| 2026-12-03 | Windows host, starter at `b118b75` | `python tools/project.py verify` passed. Three native tests passed. The console demo reported 1500 ms. The ESP32 build reported 22,392 bytes RAM and 531,777 bytes flash. |
+| 2026-12-03 | Fresh Windows project from `b118b75` | A generated checkout in a path with spaces passed the native and firmware checks. Its independent Git repository started on `main`, its status started at stage `00`, and its stage update and duplicate-destination checks passed. |
 | 2026-12-03 | Physical watch smoke test | Pending. No starter firmware was flashed during template setup. |
 
 ## Project evidence
