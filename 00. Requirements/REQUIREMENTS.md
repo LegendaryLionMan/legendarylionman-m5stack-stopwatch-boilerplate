@@ -11,14 +11,14 @@ This template provides a starting point for apps on the M5Stack StopWatch C152. 
 | SW-003 | Reset elapsed time with button B. | The elapsed value returns to zero. Reset preserves whether the timer was running or paused. |
 | SW-004 | Keep elapsed time independent of wall time. | Native coverage exercises pause, resume, reset, rollover and accumulation beyond 32 bits. Firmware uses a monotonic millisecond tick. |
 | TPL-001 | Generate a standalone project from the committed template. | Generated checkout has starter firmware, stage files, a new Git repository, and the source revision recorded in its status. |
-| TPL-002 | Verify the portable core and compile firmware with one command. | Local verification and pre-merge CI use the same entry point. Physical evidence is recorded separately in the test matrix. |
+| TPL-002 | Verify the portable core and compile firmware with one command. | Local verification and pre-merge CI use the same entry point. A failed check reports a failure and independent selected checks still run. Physical evidence is recorded in the test matrix. |
 | TPL-003 | Ship a printable owner quick reference with each new project. | The root HTML card opens offline and matches the starter controls and USB diagnostics. |
 | TPL-004 | Keep optional modules buildable from a generated project. | Carry source, dependencies, owner instructions, and checks for each listed profile. The default build keeps the original timer behavior. |
 | TPL-005 | Give each project a reusable bug report and debug-session history. | The report is linked from project instructions. A generated project inherits the workflow and starts with an empty log. |
 | SW-005 | Report C152 bring-up stages over USB. | A cold boot distinguishes bus or expander failure, board or panel failure, and successful software startup with geometry and PSRAM. Check the actual screen separately. |
 | MOD-001 | Provide an opt-in shared graphical timer on the host and C152. | Mouse/touch and A/B use the same timer actions. Native scenarios replay deterministically. Fresh C152 evidence is required for hardware readiness. |
 | MOD-002 | Report power with explicit units and availability. | The power profile reports battery percentage and millivolts, USB VBUS millivolts, charge state and free memory. Compare USB and battery behavior from a generated build. |
-| MOD-003 | Offer opt-in owner setup and status in the browser. | A matching build can read status and persist a validated brightness change over USB. The separate hotspot profile serves the same page only when enabled on the watch. Fresh device and transport evidence is required for hardware readiness. |
+| MOD-003 | Offer opt-in owner setup and status in the browser. | A matching build can read status and persist a validated brightness change over USB. The hotspot profile serves the same page when enabled on the watch. A short B press resets the timer and a hold toggles the hotspot. If the watch rejects a previously accepted setup key, the page clears live readings, disables saving, and allows reconnection. Fresh device and transport evidence is required for hardware readiness. |
 
 ## Product decisions for a new app
 
