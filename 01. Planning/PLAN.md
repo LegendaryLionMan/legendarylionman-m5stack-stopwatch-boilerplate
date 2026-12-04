@@ -20,6 +20,7 @@ For a new app, replace the milestones with small slices that each have an accept
 | Plain C++ timer, simple M5GFX device screen, console demo | A fresh project can compile and exercise the device path without SDL or LVGL. Revisit when a pilot needs repeatable shared UI or native screenshots. |
 | Board runtime dimensions drive layout | Vendor specifications and prior simulator layouts differ. Capture the detected size at smoke test and use it for any future simulator baseline. |
 | Stage in a small checked manifest | An agent can resume from the same state and see the current focus. Stage marks the current work, and earlier requirements can still change. |
+| Project bug logs start empty (TPL-005) | The generator copies the debug workflow and leaves existing findings with their project. Revisit if generated projects need an explicit way to carry forward a known defect. |
 | Single local and CI verification entry point | Both callers run the same tests and build. Add device-specific evidence when a device is present. |
 
 ## Stage handoffs

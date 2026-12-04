@@ -1,6 +1,6 @@
 ---
 name: stopwatch-project
-description: Kick off an M5Stack StopWatch app from this template, move it between lifecycle stages, record verification evidence, or prepare its firmware for GitHub and release.
+description: Kick off or debug an M5Stack StopWatch app, move it between lifecycle stages, record verification evidence, or prepare its firmware for GitHub and release.
 ---
 
 # StopWatch project workflow
@@ -10,3 +10,5 @@ description: Kick off an M5Stack StopWatch app from this template, move it betwe
 3. For firmware work, use [the board notes](../../../04.%20Documentation/DEVELOPMENT.md). Extend the platform adapter for hardware-specific behavior and keep domain logic runnable with injected time or data.
 4. Run the matching native and firmware checks. Use [the verification matrix](../../../03.%20Testing/TESTING.md) to capture host, compile, flashed-device, and user acceptance evidence. Reproduce peripheral, power, or transport behavior on the setup that will ship.
 5. Update the stage and current focus in `project-status.json` when the work moves. For GitHub and distribution, use [the release checklist](../../../05.%20Go-Live/RELEASE.md). Update this skill when a repeated project task exposes a gap in the workflow.
+
+For debugging, open [the bug report](../../../03.%20Testing/BUG_REPORT.md) before reproducing a finding. Keep its case and active index in sync, and finish with evidence and the next actionable step.

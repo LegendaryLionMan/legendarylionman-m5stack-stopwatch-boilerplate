@@ -17,6 +17,19 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_FILE = "project-status.json"
+BUG_REPORT = "03. Testing/BUG_REPORT.md"
+BUG_LOG_MARKER = "<!-- project-bug-log -->"
+EMPTY_BUG_LOG = """
+
+## Active findings
+
+| ID | Title | Severity | Status | Next action |
+| --- | --- | --- | --- | --- |
+
+## Finding details
+
+## Debug sessions
+"""
 STAGES = {
     "00": "00. Requirements/REQUIREMENTS.md",
     "01": "01. Planning/PLAN.md",
@@ -97,6 +110,7 @@ def check(root):
     required = (
         "README.md",
         "quick-reference.html",
+        BUG_REPORT,
         "AGENTS.md",
         "platformio.ini",
         "02. Implementation/MODULES.md",
@@ -123,6 +137,14 @@ def check(root):
         raise ValueError("Missing project files: " + ", ".join(missing))
     check_owner_card(root)
     return state
+
+
+def reset_bug_log(checkout):
+    report = checkout / BUG_REPORT
+    guidance, marker, _ = report.read_text(encoding="utf-8").partition(BUG_LOG_MARKER)
+    if not marker:
+        raise ValueError(f"Missing project bug log marker in {BUG_REPORT}.")
+    report.write_text(guidance + marker + EMPTY_BUG_LOG, encoding="utf-8", newline="\n")
 
 
 def show_status(state):
@@ -209,6 +231,7 @@ def new_project(name, destination):
             "focus": "Define the smallest user flow and its acceptance criteria.",
             "template_revision": revision,
         })
+        reset_bug_log(checkout)
         check(checkout)
         subprocess.run(["git", "init", "-b", "main"], cwd=checkout, check=True)
 
@@ -244,7 +267,10 @@ def check_generation():
             or state["template_revision"] != revision or (checkout / ".pio").exists()
         ):
             raise ValueError("Generated project has unexpected Git, stage, or build state.")
-        print("Generated project passed layout, module, and Git checks.")
+        report = (checkout / BUG_REPORT).read_text(encoding="utf-8")
+        if report.partition(BUG_LOG_MARKER)[2] != EMPTY_BUG_LOG:
+            raise ValueError("Generated project inherited entries in the bug log.")
+        print("Generated project passed layout, module, bug report, and Git checks.")
 
 
 def main():

@@ -36,7 +36,7 @@ Choose an [optional module](02.%20Implementation/MODULES.md) when the new app ne
 | 00. Requirements | [Product scope and acceptance](00.%20Requirements/REQUIREMENTS.md) |
 | 01. Planning | [Plan and decisions](01.%20Planning/PLAN.md), [ideas and experiments](01.%20Planning/IDEAS.md) |
 | 02. Implementation | [Firmware and boundaries](02.%20Implementation/README.md) |
-| 03. Testing | [Test matrix and evidence](03.%20Testing/TESTING.md) |
+| 03. Testing | [Test matrix and evidence](03.%20Testing/TESTING.md), [bug report and debug sessions](03.%20Testing/BUG_REPORT.md) |
 | 04. Documentation | [Setup, architecture, and troubleshooting](04.%20Documentation/DEVELOPMENT.md) |
 | 05. Go-Live | [GitHub and release checklist](05.%20Go-Live/RELEASE.md) |
 
