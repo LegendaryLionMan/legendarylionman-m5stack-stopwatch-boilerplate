@@ -7,6 +7,7 @@
 #include <M5Unified.h>
 #include <Preferences.h>
 #include <cstring>
+#include <string_view>
 
 #include "stopwatch_modules/power.h"
 
@@ -40,6 +41,32 @@ size_t serial_length = 0;
 bool discard_serial_line = false;
 uint32_t last_serial_byte_at = 0;
 
+class RequestReader {
+public:
+    RequestReader(const char* body, size_t length) : remaining_(body, length) {}
+
+    int read() {
+        if (remaining_.empty()) return -1;
+        const auto value = static_cast<unsigned char>(remaining_.front());
+        remaining_.remove_prefix(1);
+        return value;
+    }
+
+    size_t readBytes(char* buffer, size_t length) {
+        if (length > remaining_.size()) length = remaining_.size();
+        memcpy(buffer, remaining_.data(), length);
+        remaining_.remove_prefix(length);
+        return length;
+    }
+
+    bool only_trailing_whitespace() const {
+        return remaining_.find_first_not_of(" \t\r\n") == std::string_view::npos;
+    }
+
+private:
+    std::string_view remaining_;
+};
+
 void set_nullable(JsonObject data, const char* key, int value) {
     if (value < 0) {
         data[key] = nullptr;
@@ -49,10 +76,10 @@ void set_nullable(JsonObject data, const char* key, int value) {
 }
 
 const char* handle_command(JsonObjectConst request, JsonObject data) {
-    const char* command = request["cmd"].as<const char*>();
-    if (command == nullptr) return "Invalid command.";
+    const auto command = request["cmd"].as<JsonString>();
+    if (command.isNull()) return "Invalid command.";
 
-    if (strcmp(command, "settings.set") == 0) {
+    if (command == "settings.set") {
         if (request.size() != 3 || !request["brightness"].is<uint8_t>()) {
             return "Brightness must be a whole number from 16 to 255.";
         }
@@ -74,13 +101,13 @@ const char* handle_command(JsonObjectConst request, JsonObject data) {
     }
 
     if (request.size() != 2) return "Unexpected request fields.";
-    if (strcmp(command, "hello") == 0) {
+    if (command == "hello") {
         data["protocol"] = 1;
         data["settingsWritable"] = settings_ready;
         data["minBrightness"] = kMinimumBrightness;
         data["maxBrightness"] = UINT8_MAX;
         data["brightness"] = current_brightness;
-    } else if (strcmp(command, "diagnostics.get") == 0) {
+    } else if (command == "diagnostics.get") {
         const auto& power = stopwatch_power::snapshot();
         set_nullable(data, "batteryPercent", power.battery_percent);
         set_nullable(data, "batteryMv", power.battery_mv);
@@ -100,10 +127,12 @@ const char* handle_command(JsonObjectConst request, JsonObject data) {
 
 bool make_reply(const char* body, size_t length, char (&output)[kReplyCapacity]) {
     JsonDocument incoming;
-    const auto parse_error = deserializeJson(incoming, body, length,
+    RequestReader reader(body, length);
+    const auto parse_error = deserializeJson(incoming, reader,
                                              DeserializationOption::NestingLimit(2));
     const auto request = incoming.as<JsonObjectConst>();
-    if (parse_error || !request["id"].is<uint32_t>() || request["id"].as<uint32_t>() == 0) {
+    if (parse_error || !reader.only_trailing_whitespace() ||
+        !request["id"].is<uint32_t>() || request["id"].as<uint32_t>() == 0) {
         return false;
     }
     JsonDocument reply;
@@ -151,6 +180,7 @@ constexpr char kApAddress[] = "192.168.4.1";
 constexpr char kApOrigin[] = "http://192.168.4.1";
 constexpr uint32_t kApLifetimeMs = 5 * 60 * 1000;
 constexpr uint32_t kMinimumRequestIntervalMs = 125;
+constexpr uint32_t kHttpBodyTimeoutMs = 1000;
 constexpr uint32_t kHttpLoopWaitMs = 500;
 constexpr unsigned kSessionRequestLimit = 80;
 constexpr char kJsonType[] = "application/json";
@@ -256,15 +286,24 @@ esp_err_t serve_command(httpd_req_t* request) {
     HttpCommand command{};
     command.sequence = ++http_sequence;
     while (command.length < request->content_len) {
-        if (millis() - now_ms >= 1000) {
+        if (millis() - now_ms >= kHttpBodyTimeoutMs) {
             return reject_http(request, "408 Request Timeout", "The request was incomplete.");
         }
         const int read = httpd_req_recv(request, command.body + command.length,
                                        request->content_len - command.length);
+        if (read == HTTPD_SOCK_ERR_TIMEOUT) {
+            return reject_http(request, "408 Request Timeout", "The request was incomplete.");
+        }
         if (read <= 0) return ESP_FAIL;
         command.length += static_cast<size_t>(read);
     }
     command.queued_at = millis();
+    if (command.queued_at - now_ms >= kHttpBodyTimeoutMs) {
+        return reject_http(request, "408 Request Timeout", "The request was incomplete.");
+    }
+    if (command.queued_at - hotspot_started_at >= kApLifetimeMs) {
+        return reject_http(request, "503 Service Unavailable", "The hotspot session has ended.");
+    }
     if (xQueueSend(commands, &command, 0) != pdTRUE) {
         return reject_http(request, "503 Service Unavailable", "The watch is busy.");
     }

@@ -1,6 +1,7 @@
 """Local project status, verification, and template generation."""
 
 import argparse
+from functools import partial
 import gzip
 from html.parser import HTMLParser
 import io
@@ -45,6 +46,7 @@ MODULE_TARGETS = {
     "setup-ap": "m5stack-stopwatch-setup-ap",
 }
 FIRMWARE = "02. Implementation/firmware"
+HOST_TESTS = "03. Testing/host"
 
 
 class QuickReference(HTMLParser):
@@ -122,9 +124,10 @@ def check(root):
         "03. Testing/companion/package.json",
         "03. Testing/companion/package-lock.json",
         "03. Testing/companion/companion.test.cjs",
+        f"{HOST_TESTS}/test_verification.py",
         f"{FIRMWARE}/include/lv_conf.h",
         f"{FIRMWARE}/include/stopwatch_modules/lvgl/timer_view.h",
-        *(f"{FIRMWARE}/include/stopwatch_modules/{module}.h" for module in ("display", "power", "setup")),
+        *(f"{FIRMWARE}/include/stopwatch_modules/{module}.h" for module in ("display", "power", "setup", "setup_button")),
         *(f"{FIRMWARE}/src/modules/{source}.cpp" for source in (
             "display_view", "display_native", "display_esp32", "power", "setup",
         )),
@@ -176,32 +179,58 @@ def check_embedded_companion():
     print("The embedded setup page matches the desktop companion.")
 
 
+def verify_lvgl_replay(pio):
+    run([pio, "run", "-e", "native-lvgl"])
+    program = "program.exe" if os.name == "nt" else "program"
+    executable = build_folder() / "native-lvgl" / program
+    with tempfile.TemporaryDirectory(prefix="stopwatch-lvgl-") as scratch:
+        run([sys.executable, "tools/lvgl_replay.py", executable, scratch])
+
+
+def verify_companion_browser():
+    node = shutil.which("node")
+    if not node:
+        raise ValueError("Install Node.js to run the companion browser checks.")
+    run([node, "--test", "03. Testing/companion/companion.test.cjs"])
+
+
+def verify_firmware(pio, environment):
+    run([pio, "run", "-e", environment])
+    if environment == MODULE_TARGETS["setup-ap"]:
+        check_embedded_companion()
+
+
 def verify(native_only, modules):
     check(ROOT)
     pio = shutil.which("pio") or shutil.which("platformio")
     if not pio:
         raise ValueError("Install PlatformIO Core and put pio on PATH.")
-    run([pio, "test", "-e", "native"])
-    run([pio, "run", "-e", "native", "-t", "exec"])
+    checks = [
+        ("verification workflow", partial(run, [sys.executable, "-B", "-m", "unittest", "discover", "-s", HOST_TESTS])),
+        ("native timer tests", partial(run, [pio, "test", "-e", "native"])),
+        ("native console demo", partial(run, [pio, "run", "-e", "native", "-t", "exec"])),
+    ]
     if "lvgl" in modules:
-        run([pio, "run", "-e", "native-lvgl"])
-        program = "program.exe" if os.name == "nt" else "program"
-        executable = build_folder() / "native-lvgl" / program
-        with tempfile.TemporaryDirectory(prefix="stopwatch-lvgl-") as scratch:
-            run([sys.executable, "tools/lvgl_replay.py", executable, scratch])
+        checks.append(("LVGL replay", partial(verify_lvgl_replay, pio)))
     if {"setup", "setup-ap"}.intersection(modules):
-        node = shutil.which("node")
-        if not node:
-            raise ValueError("Install Node.js to run the companion browser checks.")
-        run([sys.executable, "tools/check_owner_card.py"])
-        run([node, "--test", "03. Testing/companion/companion.test.cjs"])
+        checks.extend((
+            ("owner card", partial(run, [sys.executable, "tools/check_owner_card.py"])),
+            ("companion browser", verify_companion_browser),
+        ))
     if not native_only:
-        run([pio, "run", "-e", "m5stack-stopwatch"])
-        for module in MODULE_TARGETS:
-            if module in modules:
-                run([pio, "run", "-e", MODULE_TARGETS[module]])
-        if "setup-ap" in modules:
-            check_embedded_companion()
+        targets = ["m5stack-stopwatch"]
+        targets.extend(target for module, target in MODULE_TARGETS.items() if module in modules)
+        checks.extend((target, partial(verify_firmware, pio, target)) for target in targets)
+
+    failures = []
+    for name, check_one in checks:
+        try:
+            check_one()
+        except (OSError, ValueError, subprocess.SubprocessError, EOFError) as error:
+            failures.append(name)
+            print(f"Failed {name}: {error}", file=sys.stderr, flush=True)
+    if failures:
+        raise ValueError("Failed verification checks: " + ", ".join(failures))
 
 
 def new_project(name, destination):

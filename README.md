@@ -25,7 +25,7 @@ python tools/project.py check
 python tools/project.py verify
 ```
 
-`verify` runs the native tests, runs the native console demo, and builds the ESP32 firmware. Use `--native-only` for the fast host loop. See [Testing](03.%20Testing/TESTING.md) for physical checks and [Setup and architecture](04.%20Documentation/DEVELOPMENT.md) for flashing and recovery.
+`verify` runs the native tests, runs the native console demo, and builds the ESP32 firmware. It continues through independent checks and reports any failures at the end. Use `--native-only` for the fast host loop. See [Testing](03.%20Testing/TESTING.md) for physical checks and [Setup and architecture](04.%20Documentation/DEVELOPMENT.md) for flashing and recovery.
 
 Choose an [optional module](02.%20Implementation/MODULES.md) when the new app needs a graphical LVGL/SDL preview, power diagnostics, or an owner setup companion. The default firmware and console demo stay available. Module verification is explicit, for example `python tools/project.py verify --module lvgl`.
 

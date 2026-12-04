@@ -198,6 +198,7 @@ test("USB renders errors as plain text and leaves saved controls disabled for re
 
 test("Hotspot uses only the same-origin POST and discards credentials on disconnect", () => runPage(async page => {
   const key = "a".repeat(32);
+  let acceptedKey = key;
   const requests = [];
   let hotspotAvailable = true;
   await page.route(hotspotUrl, route => route.fulfill({
@@ -212,7 +213,7 @@ test("Hotspot uses only the same-origin POST and discards credentials on disconn
     assert.equal(request.method(), "POST");
     assert.equal(request.headers().origin, hotspotUrl.slice(0, -1));
     assert.equal(request.headers()["content-type"], "application/json");
-    if (request.headers()["x-setup-key"] !== key) return route.fulfill({ status: 403 });
+    if (request.headers()["x-setup-key"] !== acceptedKey) return route.fulfill({ status: 403 });
     const responses = { hello, "diagnostics.get": diagnostics, "settings.set": { brightness: command.brightness } };
     await route.fulfill({ json: { id: command.id, ok: true, data: responses[command.cmd] } });
   });
@@ -236,6 +237,14 @@ test("Hotspot uses only the same-origin POST and discards credentials on disconn
     { cmd: "diagnostics.get", id: 3 },
     { cmd: "settings.set", id: 4, brightness: 220 },
   ]);
+  acceptedKey = "b".repeat(32);
+  await page.locator("#refresh").click();
+  await waitForText(page, "status", "Check the setup key from the USB serial monitor.");
+  await waitForText(page, "battery-percent", "\u2014");
+  assert.equal(await page.locator("#save").isDisabled(), true);
+  await page.locator("#key").fill(acceptedKey);
+  await page.locator("#connect").click();
+  await waitForText(page, "status", "Watch connected.");
   hotspotAvailable = false;
   await page.locator("#refresh").click();
   await waitForText(page, "status", "The hotspot connection ended. Check the watch and reconnect.");

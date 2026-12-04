@@ -14,6 +14,9 @@
 #ifdef STOPWATCH_MODULE_SETUP
 #include "stopwatch_modules/setup.h"
 #endif
+#ifdef STOPWATCH_MODULE_SETUP_AP
+#include "stopwatch_modules/setup_button.h"
+#endif
 
 namespace {
 
@@ -158,15 +161,12 @@ void loop() {
         const auto now = millis();
         bool toggled = M5.BtnA.wasPressed();
 #ifdef STOPWATCH_MODULE_SETUP_AP
-        // Give a short press and a setup gesture distinct actions on this profile.
-        static bool setup_gesture = false;
-        if (M5.BtnB.pressedFor(1600) && !setup_gesture) {
-            setup_gesture = true;
+        static stopwatch_setup::SetupButton setup_button;
+        const auto action = setup_button.update(M5.BtnB.isPressed(), M5.BtnB.getUpdateMsec());
+        if (action == stopwatch_setup::ButtonAction::toggle_hotspot) {
             stopwatch_setup::toggle_hotspot();
         }
-        const bool released = M5.BtnB.wasReleased();
-        bool reset = released && !setup_gesture;
-        if (released) setup_gesture = false;
+        bool reset = action == stopwatch_setup::ButtonAction::reset;
 #else
         bool reset = M5.BtnB.wasPressed();
 #endif

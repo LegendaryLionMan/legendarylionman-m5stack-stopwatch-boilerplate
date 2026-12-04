@@ -53,7 +53,7 @@ def check_browser():
                 [chrome, "--headless", "--disable-gpu", "--disable-background-networking",
                  f"--user-data-dir={directory / 'profile'}", *options],
                 check=True, capture_output=True, encoding="utf-8", errors="replace", timeout=45,
-            ).stdout
+            )
 
         html = card.read_text(encoding="utf-8")
         probe = """
@@ -74,9 +74,12 @@ document.body.append(result);
         page.write_text(html.replace("</body>", probe + "</body>"), encoding="utf-8")
         for viewport, expected_columns in ((390, 1), (1120, 2)):
             result = browser(f"--window-size={viewport},850", "--dump-dom", page.as_uri())
-            match = re.search(r'<output id="owner-card-qa">(.*?)</output>', result)
+            if not result.stdout.strip():
+                detail = result.stderr.strip() or "no browser diagnostics"
+                raise ValueError(f"Chromium exited successfully without --dump-dom output ({chrome}): {detail}")
+            match = re.search(r'<output id="owner-card-qa">(.*?)</output>', result.stdout)
             if not match:
-                raise ValueError("Chromium did not return owner card layout results.")
+                raise ValueError("The owner card layout probe is missing from Chromium's DOM output.")
             layout = json.loads(match[1])
             if (
                 layout["columns"] != expected_columns
@@ -87,7 +90,10 @@ document.body.append(result);
             print(f"Owner card at {layout['clientWidth']} px: {expected_columns} column(s), no horizontal overflow.")
 
         pdf = directory / "card.pdf"
-        browser("--no-pdf-header-footer", f"--print-to-pdf={pdf}", card.as_uri())
+        result = browser("--no-pdf-header-footer", f"--print-to-pdf={pdf}", card.as_uri())
+        if not pdf.is_file() or pdf.stat().st_size == 0:
+            detail = result.stderr.strip() or "no browser diagnostics"
+            raise ValueError(f"Chromium exited successfully without a print PDF ({chrome}): {detail}")
         pages = len(re.findall(rb"/Type\s*/Page\b", pdf.read_bytes()))
         if pages != 1:
             raise ValueError(f"The owner card printed {pages} pages. Expected one.")

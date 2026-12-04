@@ -17,7 +17,7 @@ Use the same upload command with the environment you chose from [Optional StopWa
 
 ## Board bring-up
 
-The C152 vendor documentation lists the internal I²C bus on GPIO47/48, M5IOE1 on `0x4F`, and the CO5300 panel. The starter follows the prior local bring-up sequence with a bounded primary/alternate expander probe, then touch reset, OLED reset, and OLED rail setup before `M5.begin()`. Review the GPIO mapping and board identification before reusing this adapter on another model or revision. [M5Stack C152 hardware reference](https://docs.m5stack.com/en/core/StopWatch)
+The C152 vendor documentation lists the internal I²C bus on GPIO47/48, M5IOE1 on `0x4F`, and the CO5300 panel. The starter follows the prior local bring-up sequence with a bounded primary/alternate expander probe, then drives M5IOE1 G4 for touch reset, G5 for OLED reset, and G8 for the OLED power rail before `M5.begin()`. Charge state comes from G2 on the separate M5PM1 chip. Review the GPIO mapping and board identification before reusing this adapter on another model or revision. [M5Stack C152 hardware reference](https://docs.m5stack.com/en/core/StopWatch)
 
 The product page lists a 466×466 panel. Some sibling apps use a 468×468 simulator. The starter queries the actual driver width and height and logs them at boot. Confirm reported dimensions and visible safe area during the hardware test.
 

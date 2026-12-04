@@ -2,6 +2,7 @@
 #include <unity.h>
 
 #include "stopwatch.h"
+#include "stopwatch_modules/setup_button.h"
 
 void setUp() {}
 void tearDown() {}
@@ -44,10 +45,34 @@ void time_survives_tick_rollover_and_exceeds_32_bits() {
                              stopwatch.elapsed_ms());
 }
 
+void setup_button_classifies_hold_when_release_crosses_the_threshold() {
+    using stopwatch_setup::ButtonAction;
+    stopwatch_setup::SetupButton button;
+    TEST_ASSERT_TRUE(button.update(true, 10) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(true, 1609) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(false, 1610) == ButtonAction::toggle_hotspot);
+    TEST_ASSERT_TRUE(button.update(false, 1611) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(true, 1700) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(false, 1750) == ButtonAction::reset);
+}
+
+void setup_button_dispatches_one_hold_through_tick_rollover() {
+    using stopwatch_setup::ButtonAction;
+    stopwatch_setup::SetupButton button;
+    constexpr auto maximum = std::numeric_limits<std::uint32_t>::max();
+    TEST_ASSERT_TRUE(button.update(true, maximum - 799) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(true, 799) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(true, 800) == ButtonAction::toggle_hotspot);
+    TEST_ASSERT_TRUE(button.update(true, 2000) == ButtonAction::none);
+    TEST_ASSERT_TRUE(button.update(false, 2010) == ButtonAction::none);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(pause_and_resume_exclude_idle_time);
     RUN_TEST(reset_preserves_the_running_state);
     RUN_TEST(time_survives_tick_rollover_and_exceeds_32_bits);
+    RUN_TEST(setup_button_classifies_hold_when_release_crosses_the_threshold);
+    RUN_TEST(setup_button_dispatches_one_hold_through_tick_rollover);
     return UNITY_END();
 }
