@@ -35,21 +35,32 @@ Pass `--skip-banner` to `init` or `new` if you intentionally want to re-render `
 
 ---
 
-## 2. Customizing Your Banner & Visual QA Gallery
+## 2. Customizing Your Banner, GitHub Topics & Visual QA Gallery
 
 Every StopWatch repository opens its `README.md` with `04. Documentation/header-banner.png` (`2240×720`, `1120×360 @ 2x`) and includes a 6-shot `qa_screenshots/` gallery.
 
-1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, version, and dial readout.
-2. Re-render the hero banner (uses Python Playwright or headless Chrome/Edge):
+1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, version, dial readout, and `github` metadata (`description`, `topics`, `homepage`).
+2. Re-render the hero banner (or generate a `1280×640` GitHub OpenGraph social preview under `.tmp/`):
    ```powershell
    python tools/render_branding.py
+   python tools/render_branding.py --social-preview .tmp/social-preview.png
    ```
-3. Capture or refresh the 6 visual QA screenshots (`01_watch_idle.png`–`03_watch_paused.png` round `468×468` RGBA with transparent corners, `04_quick_reference.png`, `05_companion_mobile.png`, `06_companion_desktop.png`):
+3. Sync your repository's GitHub **About** description, topics, homepage, and merge hygiene (`--delete-branch-on-merge`) cleanly via `gh`:
+   ```powershell
+   python tools/project.py sync-github --dry-run
+   python tools/project.py sync-github
+   ```
+4. Capture or refresh the 6 visual QA screenshots (`01_watch_idle.png`–`03_watch_paused.png` round `468×468` RGBA with transparent corners, `04_quick_reference.png`, `05_companion_mobile.png`, `06_companion_desktop.png`):
    ```powershell
    python tools/qa_capture.py
    # Or import authentic SDL/LVGL 9.6 replay captures (e.g. from CI artifact lvgl-captures):
    python tools/qa_capture.py --lvgl-dir path/to/lvgl-captures
+   # Or preserve existing authentic 01..03 dials while refreshing 04..06:
+   python tools/qa_capture.py --skip-dials
    ```
+5. Optional **GitHub Pages** Owner Hub: `.github/workflows/pages.yml` publishes `quick-reference.html` and `companion/index.html` over HTTPS so owners can connect via Web Serial directly from Chrome/Edge without cloning.
+
+See [HARDWARE-PLAYBOOK.md](HARDWARE-PLAYBOOK.md) for harvested C152 firmware, LVGL 9.6, audio, power, and NVS Safe Mode engineering rules, plus `tools/bench_hw.py` and `tools/release_package.py`.
 
 ---
 

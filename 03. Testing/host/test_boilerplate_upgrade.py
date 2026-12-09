@@ -198,11 +198,18 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/qa_capture.py",
                 "tools/boilerplate_upgrade.py",
                 "tools/boilerplate-manifest.json",
+                "tools/bench_hw.py",
+                "tools/release_package.py",
                 "README.md",
                 "04. Documentation/header-banner.png",
                 "04. Documentation/USER_MANUAL.md",
                 "04. Documentation/PROJECTS.md",
                 "04. Documentation/BOILERPLATE-UPGRADES.md",
+                "04. Documentation/HARDWARE-PLAYBOOK.md",
+                ".github/release.yml",
+                ".github/dependabot.yml",
+                ".github/workflows/release.yml",
+                ".github/workflows/pages.yml",
                 "03. Testing/host/test_hygiene.py",
                 "03. Testing/host/test_boilerplate_upgrade.py",
             ):
@@ -210,7 +217,17 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 dst = checkout / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
-            for skill in ("stopwatch-project", "maintain-project-docs", "boilerplate-upgrade"):
+            for skill in (
+                "stopwatch-project",
+                "maintain-project-docs",
+                "boilerplate-upgrade",
+                "stopwatch-quick-reference",
+                "stopwatch-device-bringup",
+                "stopwatch-power-telemetry",
+                "stopwatch-ui-layout",
+                "stopwatch-sensors-audio",
+                "stopwatch-storage-safemode",
+            ):
                 for root_dir in (".agents/skills", ".github/skills"):
                     dst = checkout / root_dir / skill / "SKILL.md"
                     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -229,3 +246,15 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             readme = (checkout / "README.md").read_text(encoding="utf-8")
             self.assertIn("release-v0.1.0-", readme)
             self.assertIn('<h1 align="center">Solar Timer</h1>', readme)
+            gh_topics = (branding.get("github") or {}).get("topics") or []
+            self.assertIn("m5stack-stopwatch", gh_topics)
+            self.assertNotIn("boilerplate", gh_topics)
+            self.assertNotIn("template", gh_topics)
+
+    def test_sync_github_metadata_dry_run_validates_topics(self):
+        plan = project.sync_github_metadata(ROOT, repo="LegendaryLionMan/demo-watch", dry_run=True)
+        self.assertEqual(plan["repo"], "LegendaryLionMan/demo-watch")
+        self.assertIn("m5stack-stopwatch", plan["topics"])
+        self.assertIn("--delete-branch-on-merge", plan["command"])
+        with self.assertRaises(ValueError):
+            project.validate_github_topics(["Invalid Space"])

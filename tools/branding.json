@@ -29,5 +29,23 @@
     "status": "RUNNING",
     "primary_btn": "A  Start",
     "secondary_btn": "B  Reset"
+  },
+  "github": {
+    "description": "M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED) boilerplate — starter firmware, LVGL 9.6 preview, Web Serial/hotspot companion, QA gallery & multi-agent upgrades.",
+    "topics": [
+      "m5stack",
+      "m5stack-stopwatch",
+      "esp32-s3",
+      "lvgl",
+      "platformio",
+      "smartwatch",
+      "embedded",
+      "web-serial",
+      "boilerplate",
+      "template",
+      "github-template",
+      "ai-agents"
+    ],
+    "homepage": "https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/"
   }
 }
