@@ -192,6 +192,38 @@ Choose an [optional module](02.%20Implementation/MODULES.md) when your app needs
 
 </details>
 
+<details>
+<summary><strong>3. Official M5Stack Sources &amp; Public StopWatch Repositories (Feature Examples)</strong></summary>
+
+Use the **official M5Stack repositories** below as primary technical references for C152 hardware, display bring-up, and power rails, and explore the **public community repositories** to learn specific hardware/software features or spark new project ideas. Full details live in [`04. Documentation/M5STACK-ECOSYSTEM.md`](04.%20Documentation/M5STACK-ECOSYSTEM.md).
+
+#### Official M5Stack Technical Content &amp; Hardware Docs
+
+| Source | Why It Matters Technically |
+| :--- | :--- |
+| [m5stack/M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) | Official ESP-IDF 5.5.5 hardware evaluation &amp; factory demo (C152 &amp; C152-V11 touch, IMU, Audio FFT, Badge AP, FluidBox) |
+| [m5stack/M5StopWatch-PowerDemo](https://github.com/m5stack/M5StopWatch-PowerDemo) | Official ESP-IDF 5.5.5 sleep &amp; power current measurements (`8.89 µA` M5PM1 L0 shutdown, `20.49 µA` L1 standby) |
+| [m5stack/M5Unified](https://github.com/m5stack/M5Unified) &amp; [m5stack/M5GFX](https://github.com/m5stack/M5GFX) | Core starter dependencies for buttons, touch, power, RTC, `ES8311` audio, `BMI270` IMU &amp; `CO5300` `468×468` AMOLED |
+| [m5stack/M5PM1](https://github.com/m5stack/M5PM1) &amp; [m5stack/M5IOE1](https://github.com/m5stack/M5IOE1) | PMIC telemetry/rails &amp; I/O expander panel sequencing, buttons, and vibration |
+| [m5stack/uiflow-micropython](https://github.com/m5stack/uiflow-micropython) &amp; [C152 Hardware Manual](https://docs.m5stack.com/en/core/StopWatch) | Pin maps, schematics, MicroPython prototyping &amp; [Factory Restore](https://docs.m5stack.com/en/guide/stopwatch/restore_factory) |
+
+#### Simulators, References &amp; Launchers
+
+- **Emulation &amp; Desktop Replay**: [M5StopWatch-QEMU](https://github.com/zqqf16/M5StopWatch-QEMU) (unmodified factory FW in QEMU + web UI) · [m5stack-stopwatch-simulator](https://github.com/ochyai/m5stack-stopwatch-simulator) (macOS C++ replay &amp; golden frames)
+- **Arduino/PlatformIO &amp; LLM-Ready References**: [M5StopWatch-UserDemo-Arduino](https://github.com/Moskic/M5StopWatch-UserDemo-Arduino) (MIT Arduino/PlatformIO UserDemo port) · [m5stack-stopwatch-reference](https://github.com/jacobe603/m5stack-stopwatch-reference)
+- **Multi-App Hubs &amp; OTA Catalogs**: [awesome-m5stack-stopwatch](https://github.com/esphub-ai/awesome-m5stack-stopwatch) · [stopwatch-hub](https://github.com/wujin941005/stopwatch-hub) · [M5StopWatch-wararyoLauncher](https://github.com/wararyo/M5StopWatch-wararyoLauncher) · [Launcher](https://github.com/bmorcelli/Launcher)
+
+#### Public Community Feature Examples (Learn &amp; Build From)
+
+| Feature Area | Public Repositories |
+| :--- | :--- |
+| **AI Companions, Voice (`ES8311`), BLE &amp; ESP-NOW** | [vibewatch](https://github.com/GOROman/vibewatch) · [anan-iphone-use](https://github.com/ananhq/anan-iphone-use) · [hermes-watch](https://github.com/styles01/hermes-watch) · [codex-micro-stopwatch](https://github.com/digitsisyph/codex-micro-stopwatch) · [M5stopwatch-vibecoding](https://github.com/liptoxli/M5stopwatch-vibecoding) · [cc-island](https://github.com/alexjc-tech/cc-island) · [kurisu-codex-stopwatch](https://github.com/Do-fei/kurisu-codex-stopwatch) · [jax-stopwatch](https://github.com/BTCUP99/jax-stopwatch) · [meme](https://github.com/EthanM2025/meme) · [m5stack-claude-meter](https://github.com/s-iwaki-d/m5stack-claude-meter) · [hermes-gadget-sdk](https://github.com/allinnb/hermes-gadget-sdk) ([Adolanium fork](https://github.com/Adolanium/hermes-gadget-sdk)) · [dot-on-wrist](https://github.com/samyeei/dot-on-wrist) · [baize-watch](https://github.com/Zane-SI/baize-watch) · [Stopwatch-Micro (Dissipative-ATLAS)](https://github.com/Dissipative-ATLAS/Stopwatch-Micro) · [Stopwatch-Micro (xuruiray)](https://github.com/xuruiray/Stopwatch-Micro) · [esp32-muse-g2](https://github.com/s-iwaki-d/esp32-muse-g2) · [m5-stopwatch-dashboard-oss](https://github.com/Googler0825/m5-stopwatch-dashboard-oss) · [voiceink-button](https://github.com/janrod/voiceink-button) · [kiro-stopwatch](https://github.com/vokako/kiro-stopwatch) · [muse-stopwatch](https://github.com/GOROman/muse-stopwatch) · [voice-coding-badge](https://github.com/Jiaranbb/voice-coding-badge) · [M5STOPWATCH-CodexMonitor](https://github.com/omiya-bonsai/M5STOPWATCH-CodexMonitor) · [stopwatch_aiagent](https://github.com/vigorcao/stopwatch_aiagent) · [sinan-stopwatch](https://github.com/minmengxhw-cpu/sinan-stopwatch) · [red-stopwatch](https://github.com/micbou80/red-stopwatch) · [StopWatch (clu729)](https://github.com/clu729/StopWatch) |
+| **60 FPS Avatars, Shaders, Fluid Physics &amp; `BMI270` IMU Games** | [m5stack-stopwatch-avatar](https://github.com/Trentct/m5stack-stopwatch-avatar) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) · [SpherePongWars](https://github.com/Yuikawa-Akira/SpherePongWars) · [M5-guruguru](https://github.com/nananauno/M5-guruguru) · [STOPWATCH-FluidBox](https://github.com/omiya-bonsai/STOPWATCH-FluidBox) · [keshin2d-m5stack](https://github.com/Corvelis/keshin2d-m5stack) · [M5Stopwatch (VolosR)](https://github.com/VolosR/M5Stopwatch) · [StopWatch_Action](https://github.com/Mar-A-git/StopWatch_Action) · [StopWatch-ChronoTrace](https://github.com/oliverxing2025/StopWatch-ChronoTrace) · [PocketTuring](https://github.com/hortense667/PocketTuring) · [m5stopwatch_gravity_maze_demo](https://github.com/wzc-ok/m5stopwatch_gravity_maze_demo) · [M5StopWatch-Drops](https://github.com/NagArgon/M5StopWatch-Drops) · [M5StopwatchEarth](https://github.com/m-tkg/M5StopwatchEarth) · [Ratchet-StopWatch](https://github.com/xuruiray/Ratchet-StopWatch) |
+| **BLE HID Remotes, OBD-II, Learning &amp; Utilities** | [knoedel-watch](https://github.com/yanxuceo/knoedel-watch) · [m5-stopwatch-pics](https://github.com/temosy/m5-stopwatch-pics) · [OBD-HUB-WATCH](https://github.com/cerary/OBD-HUB-WATCH) · [M5StopWatch-Kids](https://github.com/six-ddc/M5StopWatch-Kids) · [M5WatchClicker](https://github.com/3110/M5WatchClicker) · [even-r1-m5stopwatch](https://github.com/timit3-github/even-r1-m5stopwatch) · [fmo-stopwatch](https://github.com/tallboyzt/fmo-stopwatch) · [m5-stopwatch-pomodoro](https://github.com/ywang408/m5-stopwatch-pomodoro) · [M5Stack_Stopwatch_BLE_Mouse](https://github.com/xisai/M5Stack_Stopwatch_BLE_Mouse) · [m5stopwatch-ble-mouse](https://github.com/Yeq6X/m5stopwatch-ble-mouse) · [stopwatchhacks](https://github.com/ukogan/stopwatchhacks) · [pulsedial](https://github.com/aigamoid/pulsedial) · [m5stopwatch-badge](https://github.com/ShinoharaTa/m5stopwatch-badge) · [baby-feed-watch](https://github.com/chenshixin/baby-feed-watch) · [coffee-watch](https://github.com/e7h4n/coffee-watch) · [stopwatch-navi](https://github.com/Rickybit/stopwatch-navi) · [m5stopwatch-slide-switcher](https://github.com/101ta28/m5stopwatch-slide-switcher) · [LaundryDispenser](https://github.com/nananauno/LaundryDispenser) |
+| **Boilerplate Reference Apps** | [m5stack-stopwatch-casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [m5stack-stopwatch-bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) · [m5stack-stopwatch-radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) |
+
+</details>
+
 ---
 
 ## Versioning & Releases
