@@ -8,10 +8,11 @@ Registry of **public** M5Stack StopWatch C152 projects derived from or adopted i
 
 ## Public StopWatch Showcase
 
-| Project | Repository | Created From | Last Synced | Status | Banner |
+| Project | Repository | Created From | Last Synced | Status | Preview / Banner |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Casio F-91W Smart Watch Face** | [LegendaryLionMan/m5stack-stopwatch-casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) | Pre-boilerplate | `adopted` (`v1.0.1` reference) | Adopted | ![Casio F-91W Banner](https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-casio/main/docs/header-banner.png) |
-| **AMP Watch (Winamp Web Radio)** | [LegendaryLionMan/m5stack-stopwatch-radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) | Pre-boilerplate | `adopted` (`v1.0.0` reference) | Adopted | ![AMP Watch Banner](https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/docs/header-banner.png) |
+| **Bear Watch (Market Dashboard)** | [LegendaryLionMan/m5stack-stopwatch-bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) | Pre-boilerplate | `adopted` (pre-boilerplate reference) | Adopted | ![Bear Watch Banner](https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-bearwatch/main/docs/header-banner-trend.png) |
+| **AMP Watch (Winamp Web Radio)** | [LegendaryLionMan/m5stack-stopwatch-radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) | Pre-boilerplate | `adopted` (`v1.0.0` reference) | Adopted | ![AMP Watch Live Dial](https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/qa_screenshots/01_amp_live.png) |
 
 ---
 
