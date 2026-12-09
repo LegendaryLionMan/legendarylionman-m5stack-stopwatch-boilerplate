@@ -104,19 +104,36 @@ Public **M5Stack StopWatch (`m5stack-stopwatch-*`)** repositories showcasing thi
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="440" align="center" valign="middle">
       <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-casio">
-        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-casio/main/docs/header-banner.png" alt="Casio F-91W Smart Watch Face Banner" width="100%">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-casio/main/docs/header-banner.png" alt="Casio F-91W Smart Watch Face Banner" width="420">
       </a>
-      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-casio">Casio F-91W Smart Watch Face</a></strong> — <code>adopted</code> (pre-boilerplate reference)<br>
-      ~49 FPS retro LCD watch face with live Open-Meteo weather, 5-lap chrono, Pomodoro timer, DST-aware alarm, and Web Setup Hub.</p>
     </td>
-    <td width="50%" valign="top">
-      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">
-        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/docs/header-banner.png" alt="AMP Watch Web Radio Banner" width="100%">
+    <td valign="middle">
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-casio">Casio F-91W Smart Watch Face</a></strong> — <code>adopted</code> (pre-boilerplate reference)</p>
+      <p>~49 FPS retro LCD watch face with live Open-Meteo weather, 5-lap chrono, Pomodoro timer, DST-aware alarm, and Web Setup Hub.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="440" align="center" valign="middle">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-bearwatch/main/docs/header-banner-trend.png" alt="Bear Watch Market Dashboard Banner" width="420">
       </a>
-      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">AMP Watch (Winamp Web Radio)</a></strong> — <code>adopted</code> (pre-boilerplate reference)<br>
-      Winamp <code>base-2.91.wsz</code> inspired Wi-Fi MP3/AAC radio player with 46-brick bezel spectrum visualizers, DSP EQ, and ES8311 audio.</p>
+    </td>
+    <td valign="middle">
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch">Bear Watch (Market Dashboard)</a></strong> — <code>adopted</code> (pre-boilerplate reference)</p>
+      <p>Wi-Fi stock, DAX index, and crypto dashboard with live session line/candlestick charts, movement alerts, and a Web Setup Hub.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="440" align="center" valign="middle">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/qa_screenshots/01_amp_live.png" alt="AMP Watch Live Dial Preview" width="150">
+      </a>
+    </td>
+    <td valign="middle">
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">AMP Watch (Winamp Web Radio)</a></strong> — <code>adopted</code> (pre-boilerplate reference)</p>
+      <p>Winamp <code>base-2.91.wsz</code> inspired Wi-Fi MP3/AAC radio player with 46-brick bezel spectrum visualizers, DSP EQ, and <code>ES8311</code> speaker output.</p>
     </td>
   </tr>
 </table>
