@@ -31,6 +31,8 @@ Choose an [optional module](02.%20Implementation/MODULES.md) when the new app ne
 
 ## Project workflow
 
+Start each change on a new branch and merge it into `main` through a GitHub pull request after the checks pass. See the [Git workflow](04.%20Documentation/GIT-WORKFLOW.md) to set up another computer or work on multiple branches in parallel.
+
 | Stage | Working document |
 |---|---|
 | 00. Requirements | [Product scope and acceptance](00.%20Requirements/REQUIREMENTS.md) |

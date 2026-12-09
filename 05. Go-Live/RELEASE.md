@@ -4,7 +4,7 @@
 
 - [ ] Confirm the Git author, default branch, repository name, owner, and visibility.
 - [ ] Review tracked files, local config exclusions, and third-party notices. Choose a license before public distribution.
-- [ ] When using GitHub, attach the selected remote, verify push targets, and configure the available branch settings to require the `verify` job.
+- [ ] Attach the selected GitHub remote, verify visibility and push targets, and use the [Git workflow](../04.%20Documentation/GIT-WORKFLOW.md). When available, protect `main` by requiring a pull request and the `merge-ready` check.
 - [ ] Open a PR with requirement IDs, verification evidence, known gaps, and documentation changes.
 
 ## Firmware distribution
@@ -19,4 +19,4 @@
 - [ ] Prepare firmware artifacts from the release commit and record checksums and any flashing offsets required by the chosen method.
 - [ ] Record the tag, release URL, and artifact names after publishing.
 
-The repository’s GitHub workflow builds and tests on push and pull request. Release packaging and publishing are deliberate release tasks.
+The GitHub workflow runs on pull requests to `main` and on updates to `main`. Release packaging and publishing are separate tasks.

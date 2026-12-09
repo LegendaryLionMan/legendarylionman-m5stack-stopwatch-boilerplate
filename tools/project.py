@@ -133,6 +133,8 @@ def check(root):
         )),
         ".agents/skills/stopwatch-project/SKILL.md",
         ".github/workflows/verify.yml",
+        ".githooks/pre-push",
+        "04. Documentation/GIT-WORKFLOW.md",
         *STAGES.values(),
     )
     missing = [item for item in required if not (root / item).is_file()]
@@ -263,6 +265,9 @@ def new_project(name, destination):
         reset_bug_log(checkout)
         check(checkout)
         subprocess.run(["git", "init", "-b", "main"], cwd=checkout, check=True)
+        hook = checkout / ".githooks/pre-push"
+        hook.chmod(hook.stat().st_mode | 0o111)
+        subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], cwd=checkout, check=True)
 
         if os.name == "nt":
             # On Windows rename fails if the destination already exists.
@@ -299,6 +304,11 @@ def check_generation():
         report = (checkout / BUG_REPORT).read_text(encoding="utf-8")
         if report.partition(BUG_LOG_MARKER)[2] != EMPTY_BUG_LOG:
             raise ValueError("Generated project inherited entries in the bug log.")
+        hooks_path = subprocess.check_output(
+            ["git", "config", "--local", "--get", "core.hooksPath"], cwd=checkout, text=True
+        ).strip()
+        if hooks_path != ".githooks" or not os.access(checkout / ".githooks/pre-push", os.X_OK):
+            raise ValueError("Generated project did not enable its main push guard.")
         print("Generated project passed layout, module, bug report, and Git checks.")
 
 
