@@ -1,6 +1,10 @@
 name: Verify
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -44,3 +48,15 @@ jobs:
       - run: python tools/project.py verify --module "$STOPWATCH_MODULE"
         env:
           STOPWATCH_MODULE: ${{ matrix.module }}
+
+  merge-ready:
+    if: ${{ always() }}
+    needs: [verify, modules]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require core and module verification to pass
+        env:
+          CORE_RESULT: ${{ needs.verify.result }}
+          MODULE_RESULT: ${{ needs.modules.result }}
+        run: test "$CORE_RESULT" = success && test "$MODULE_RESULT" = success

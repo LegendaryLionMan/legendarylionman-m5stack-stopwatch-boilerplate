@@ -18,6 +18,7 @@ Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG
 | SW-005 | Bring-up evidence | Record available USB stage reports, panel geometry and PSRAM. Observe the screen and physical controls on the same boot. |
 | TPL-004 | Generated module contents | Generate at a clean path with spaces. Run `check` and `verify` with each adopted module and confirm all dependencies and documentation ship. |
 | TPL-005 | Generated bug report | Run `python tools/project.py check-generation`. Verify the new checkout includes the reporting instructions and has a blank issue and session log. |
+| TPL-006 | Branch workflow | `python tools/project.py check-generation` checks that the new repository points to the local push guard. On GitHub, open a PR to `main` and verify that `merge-ready` reflects the core and all module jobs. |
 | MOD-001 | Graphical profile | Run the SDL replay and compare pixels. On the watch, cold boot and exercise touch and A/B. Check round safe area and asymmetric pointer edge cases. |
 | MOD-002 | Power profile | Observe USB attached, detached, and reattached. Compare valid battery/VBUS and charge values and read failures. Check sample cadence and that the timer stays responsive. |
 | MOD-003 | USB setup | Verify request correlation and error handling in the browser harness. On the generated watch, read status, set brightness, restart, read again, and verify recovery after disconnect. |
