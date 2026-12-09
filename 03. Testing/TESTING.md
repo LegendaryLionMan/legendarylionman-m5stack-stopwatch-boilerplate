@@ -19,7 +19,8 @@ Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG
 | TPL-004 | Generated module contents | Generate at a clean path with spaces. Run `check` and `verify` with each adopted module and confirm all dependencies and documentation ship. |
 | TPL-005 | Generated bug report | Run `python tools/project.py check-generation`. Verify the new checkout includes the reporting instructions and has a blank issue and session log. |
 | TPL-006 | Branch workflow | `python tools/project.py check-generation` checks that the new repository points to the local push guard. On GitHub, open a PR to `main` and verify that `merge-ready` reflects the core and all module jobs. |
-| MOD-001 | Graphical profile | Run the SDL replay and compare pixels. On the watch, cold boot and exercise touch and A/B. Check round safe area and asymmetric pointer edge cases. |
+| TPL-007 | Governance, tidiness & security | `python tools/project.py doctor`, `python tools/security_audit.py`, and `python -B -m unittest discover -s "03. Testing/host"` verify root tidiness, `.agents/skills/` ↔ `.github/skills/` parity, and 0 secret/hardcoded-path findings. |
+| MOD-001 | Graphical profile | Run the SDL replay, compare raw RGB565 hashes, and verify round `468×468` circular RGBA PNG printscreens (`test_lvgl_replay.py`). On the watch, cold boot and exercise touch and A/B. Check round safe area and asymmetric pointer edge cases. |
 | MOD-002 | Power profile | Observe USB attached, detached, and reattached. Compare valid battery/VBUS and charge values and read failures. Check sample cadence and that the timer stays responsive. |
 | MOD-003 | USB setup | Verify request correlation and error handling in the browser harness. On the generated watch, read status, set brightness, restart, read again, and verify recovery after disconnect. |
 | MOD-003 | Watch hotspot | Confirm the embedded HTML matches the desktop source. On the generated watch, check a short B reset, a near-threshold hold and a longer hold without a reset. Open the page from a separate client. Check the session key, rejection after a session change, reconnect, request timeout, stop and expiry. |
@@ -34,6 +35,8 @@ When adding hardware features, add acceptance cases that exercise their actual p
 | 2026-12-03 | Fresh Windows project from `b118b75` | A generated checkout in a path with spaces passed the native and firmware checks. Its independent Git repository started on `main`, its status started at stage `00`, and its stage update and duplicate-destination checks passed. |
 | 2026-12-03 | HTML quick reference | Chromium rendered offline with one column at 485 px and two columns at 1094 px without horizontal overflow. Print preview produced one page. |
 | 2026-12-03 | Physical watch smoke test | Pending. No starter firmware was flashed during template setup. |
+
+<!-- project-evidence-log -->
 
 ## Project evidence
 
@@ -52,3 +55,4 @@ For a new app, log evidence here for that app’s own revision.
 | 2026-12-03 | Wearer check on the reloaded LVGL profile, generated from `6bd9411` | After the LVGL firmware was reloaded on the USB-connected C152, the wearer confirmed that the timer was visible and that both the physical buttons and on-screen controls worked. |
 | 2026-12-04 | Windows host at `91ee515` | Three verification-workflow tests, five native tests, and six Chromium companion tests passed. The console demo paused at 1500 ms, the LVGL replay passed all six pixel hashes and its two-run comparison, and the owner card printed on one page in Chrome and Edge. A host harness with pinned ArduinoJson 7.4.3 confirmed the framing fix. |
 | 2026-12-04 | Default, LVGL, Power, USB Setup, and Hotspot Setup firmware at `91ee515` | All five ESP32 profiles built. The embedded hotspot page matched the desktop companion. No firmware from this review was flashed. See [BUG-002](BUG_REPORT.md#bug-002) and [BUG-005](BUG_REPORT.md#bug-005) for the pending physical gesture and request-timeout retests. |
+| 2026-12-09 | Windows host on `feat/optimize-stopwatch-template` | `project.py doctor` (`layout_ok`, 0 security findings), `project.py check`, `security_audit.py` (0 findings), 12 host `unittest` cases (round `468×468` RGBA PNG clipping, repo root tidiness, `.agents/`↔`.github/` skill parity, verification), `check_owner_card.py` (485 px & 1089 px + 1-page print), and 6 Chromium companion tests (`>= 44 px` tap target) passed. PlatformIO (`pio`), `g++`, and SDL2 (`pkg-config`) are not installed on this host; firmware/SDL2 matrix builds remain for CI. |

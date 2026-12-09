@@ -23,6 +23,9 @@ For a new app, replace the milestones with small slices that each have an accept
 | Project bug logs start empty (TPL-005) | The generator copies the debug workflow and leaves existing findings with their project. Revisit if generated projects need an explicit way to carry forward a known defect. |
 | Single local and CI verification entry point | Both callers run the same tests and build. Add device-specific evidence when a device is present. |
 | One work branch per change (TPL-006) | Multiple computers can work from the same `main` and hand off a work branch without mixing unrelated changes. A PR brings the checks and diff together. Enable GitHub enforcement when the repository supports it. |
+| Round circular RGBA test printscreens (MOD-001) | The C152 panel is physically circular. `tools/lvgl_replay.py` emits 468×468 8-bit RGBA PNGs with transparent corners and a 1 px anti-aliased edge while keeping raw RGB565 hashes exact (`--shape square` available for raw-buffer debugging). |
+| Multi-harness tidiness, skill parity & secret audit (TPL-007) | Thin pointers (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), byte-identical `.agents/skills/` ↔ `.github/skills/`, root allowlist tests, and `tools/security_audit.py` prevent multi-agent clutter and secret/path leaks across harnesses. |
+| MIT default license (TPL-001) | Template ships with MIT `LICENSE`; new projects using another license must state that license explicitly and replace `LICENSE` when initialized. |
 
 ## Stage handoffs
 

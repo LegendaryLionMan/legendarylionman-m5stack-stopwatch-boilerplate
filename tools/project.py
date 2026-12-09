@@ -1,9 +1,11 @@
 """Local project status, verification, and template generation."""
 
 import argparse
+from datetime import date
 from functools import partial
 import gzip
 from html.parser import HTMLParser
+import importlib
 import io
 import json
 import os
@@ -17,6 +19,9 @@ import zipfile
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
 STATUS_FILE = "project-status.json"
 BUG_REPORT = "03. Testing/BUG_REPORT.md"
 BUG_LOG_MARKER = "<!-- project-bug-log -->"
@@ -30,6 +35,17 @@ EMPTY_BUG_LOG = """
 ## Finding details
 
 ## Debug sessions
+"""
+TESTING_REPORT = "03. Testing/TESTING.md"
+EVIDENCE_LOG_MARKER = "<!-- project-evidence-log -->"
+EMPTY_EVIDENCE_LOG = """
+
+## Project evidence
+
+For a new app, log evidence here for that app’s own revision.
+
+| Date | Scope | Result |
+| --- | --- | --- |
 """
 STAGES = {
     "00": "00. Requirements/REQUIREMENTS.md",
@@ -107,24 +123,56 @@ def write_status(root, state):
         temporary.replace(root / STATUS_FILE)
 
 
+def check_skills_parity(root):
+    agents_dir = root / ".agents/skills"
+    github_dir = root / ".github/skills"
+    if not agents_dir.is_dir() or not github_dir.is_dir():
+        raise ValueError("Both .agents/skills and .github/skills directories are required.")
+    agent_skills = sorted(p.name for p in agents_dir.iterdir() if p.is_dir())
+    github_skills = sorted(p.name for p in github_dir.iterdir() if p.is_dir())
+    if not agent_skills:
+        raise ValueError("No skills found under .agents/skills.")
+    if agent_skills != github_skills:
+        raise ValueError(
+            f"Skill directory mismatch between .agents/skills ({agent_skills}) and .github/skills ({github_skills})."
+        )
+    for skill in agent_skills:
+        agent_skill = agents_dir / skill / "SKILL.md"
+        github_skill = github_dir / skill / "SKILL.md"
+        if not agent_skill.is_file() or not github_skill.is_file():
+            raise ValueError(f"Missing SKILL.md for skill '{skill}'.")
+        if agent_skill.read_bytes() != github_skill.read_bytes():
+            raise ValueError(f"Skill drift detected between .agents/skills and .github/skills for '{skill}'.")
+
+
 def check(root):
     state = read_status(root)
     required = (
         "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "GEMINI.md",
+        "CHANGELOG.md",
+        "LICENSE",
+        "SECURITY.md",
+        ".editorconfig",
         "quick-reference.html",
         BUG_REPORT,
-        "AGENTS.md",
         "platformio.ini",
         "02. Implementation/MODULES.md",
+        "04. Documentation/STRUCTURE-POLICY.md",
         "companion/index.html",
         "tools/embed_companion.py",
         "tools/check_owner_card.py",
         "tools/lvgl_sdl_flags.py",
         "tools/lvgl_replay.py",
+        "tools/security_audit.py",
         "03. Testing/companion/package.json",
         "03. Testing/companion/package-lock.json",
         "03. Testing/companion/companion.test.cjs",
         f"{HOST_TESTS}/test_verification.py",
+        f"{HOST_TESTS}/test_lvgl_replay.py",
+        f"{HOST_TESTS}/test_hygiene.py",
         f"{FIRMWARE}/include/lv_conf.h",
         f"{FIRMWARE}/include/stopwatch_modules/lvgl/timer_view.h",
         *(f"{FIRMWARE}/include/stopwatch_modules/{module}.h" for module in ("display", "power", "setup", "setup_button")),
@@ -132,6 +180,12 @@ def check(root):
             "display_view", "display_native", "display_esp32", "power", "setup",
         )),
         ".agents/skills/stopwatch-project/SKILL.md",
+        ".github/skills/stopwatch-project/SKILL.md",
+        ".github/copilot-instructions.md",
+        ".github/CONTRIBUTING.md",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/feature_request.md",
+        ".github/ISSUE_TEMPLATE/config.yml",
         ".github/workflows/verify.yml",
         ".githooks/pre-push",
         "04. Documentation/GIT-WORKFLOW.md",
@@ -141,6 +195,7 @@ def check(root):
     if missing:
         raise ValueError("Missing project files: " + ", ".join(missing))
     check_owner_card(root)
+    check_skills_parity(root)
     return state
 
 
@@ -150,6 +205,34 @@ def reset_bug_log(checkout):
     if not marker:
         raise ValueError(f"Missing project bug log marker in {BUG_REPORT}.")
     report.write_text(guidance + marker + EMPTY_BUG_LOG, encoding="utf-8", newline="\n")
+
+
+def reset_testing_log(checkout):
+    testing = checkout / TESTING_REPORT
+    guidance, marker, _ = testing.read_text(encoding="utf-8").partition(EVIDENCE_LOG_MARKER)
+    if not marker:
+        raise ValueError(f"Missing project evidence log marker in {TESTING_REPORT}.")
+    testing.write_text(guidance + marker + EMPTY_EVIDENCE_LOG, encoding="utf-8", newline="\n")
+
+
+def reset_changelog(checkout, name, revision):
+    today = date.today().isoformat()
+    contents = "\n".join([
+        "# Changelog",
+        "",
+        f"All notable changes to **{name}** are documented in this file.",
+        "",
+        "The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), "
+        "and this project adheres to [Semantic Versioning](https://semver.org/).",
+        "",
+        f"## [v0.1.0] - {today}",
+        "",
+        "### Added",
+        f"- Initialized **{name}** from `m5stack-stopwatch-template` (`{revision}`).",
+        "- Default `LICENSE` is MIT; replace `LICENSE` and state the chosen license if distributing under different terms.",
+        "",
+    ])
+    (checkout / "CHANGELOG.md").write_text(contents, encoding="utf-8", newline="\n")
 
 
 def show_status(state):
@@ -181,10 +264,15 @@ def check_embedded_companion():
     print("The embedded setup page matches the desktop companion.")
 
 
-def verify_lvgl_replay(pio):
+def verify_lvgl_replay(pio, capture_dir=None):
     run([pio, "run", "-e", "native-lvgl"])
     program = "program.exe" if os.name == "nt" else "program"
     executable = build_folder() / "native-lvgl" / program
+    if capture_dir is not None:
+        target = Path(capture_dir).expanduser().resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        run([sys.executable, "tools/lvgl_replay.py", executable, target])
+        return
     with tempfile.TemporaryDirectory(prefix="stopwatch-lvgl-") as scratch:
         run([sys.executable, "tools/lvgl_replay.py", executable, scratch])
 
@@ -202,18 +290,19 @@ def verify_firmware(pio, environment):
         check_embedded_companion()
 
 
-def verify(native_only, modules):
+def verify(native_only, modules, capture_dir=None):
     check(ROOT)
     pio = shutil.which("pio") or shutil.which("platformio")
     if not pio:
         raise ValueError("Install PlatformIO Core and put pio on PATH.")
     checks = [
+        ("security audit", partial(run, [sys.executable, "tools/security_audit.py"])),
         ("verification workflow", partial(run, [sys.executable, "-B", "-m", "unittest", "discover", "-s", HOST_TESTS])),
         ("native timer tests", partial(run, [pio, "test", "-e", "native"])),
         ("native console demo", partial(run, [pio, "run", "-e", "native", "-t", "exec"])),
     ]
     if "lvgl" in modules:
-        checks.append(("LVGL replay", partial(verify_lvgl_replay, pio)))
+        checks.append(("LVGL replay", partial(verify_lvgl_replay, pio, capture_dir)))
     if {"setup", "setup-ap"}.intersection(modules):
         checks.extend((
             ("owner card", partial(run, [sys.executable, "tools/check_owner_card.py"])),
@@ -233,6 +322,94 @@ def verify(native_only, modules):
             print(f"Failed {name}: {error}", file=sys.stderr, flush=True)
     if failures:
         raise ValueError("Failed verification checks: " + ", ".join(failures))
+
+
+def _probe_command(command):
+    try:
+        proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=10, check=True)
+        return proc.stdout.strip().splitlines()[0] if proc.stdout.strip() else "ok"
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def doctor_report(root=ROOT):
+    root = Path(root).resolve()
+    layout_ok = True
+    layout_error = None
+    state = None
+    try:
+        state = check(root)
+    except (OSError, ValueError) as error:
+        layout_ok = False
+        layout_error = str(error)
+
+    security_audit = importlib.import_module("security_audit")
+    findings = security_audit.scan_repo(root)
+
+    hooks_path = None
+    if (root / ".git").exists():
+        try:
+            hooks_path = subprocess.check_output(
+                ["git", "config", "--local", "--get", "core.hooksPath"],
+                cwd=root, text=True, stderr=subprocess.DEVNULL,
+            ).strip()
+        except subprocess.SubprocessError:
+            hooks_path = None
+
+    browser = None
+    try:
+        check_owner_card_mod = importlib.import_module("check_owner_card")
+        browser = check_owner_card_mod.browser_path()
+    except (ImportError, OSError, ValueError):
+        browser = None
+
+    pio = shutil.which("pio") or shutil.which("platformio")
+    gxx = shutil.which("g++")
+    pkg_config = shutil.which("pkg-config")
+    sdl2_version = _probe_command([pkg_config, "--modversion", "sdl2"]) if pkg_config else None
+    node = shutil.which("node")
+
+    return {
+        "root": str(root),
+        "python": sys.version.split()[0],
+        "git": _probe_command(["git", "--version"]),
+        "hooks_path": hooks_path,
+        "push_guard_active": hooks_path == ".githooks",
+        "project_status": state,
+        "layout_ok": layout_ok,
+        "layout_error": layout_error,
+        "security_audit_findings": len(findings),
+        "toolchains": {
+            "pio": pio,
+            "g++": gxx,
+            "pkg_config": pkg_config,
+            "sdl2": sdl2_version,
+            "node": node,
+            "companion_node_modules": (root / "03. Testing/companion/node_modules").is_dir(),
+            "browser": browser,
+        },
+    }
+
+
+def print_doctor(report):
+    print(f"StopWatch Doctor — {report['root']}")
+    print(f"Python: {report['python']} | Git: {report['git'] or 'missing'}")
+    hooks_value = report["hooks_path"] or "unset"
+    guard_status = "enabled" if report["push_guard_active"] else f"not active ({hooks_value})"
+    print(f"Push guard (.githooks): {guard_status}")
+    if report["project_status"]:
+        st = report["project_status"]
+        print(f"Stage: {st['stage']} ({st['kind']}) — {st['focus']}")
+    print(f"Layout & skill parity: {'OK' if report['layout_ok'] else 'FAILED: ' + str(report['layout_error'])}")
+    print(f"Security audit: {report['security_audit_findings']} finding(s)")
+    tools_info = report["toolchains"]
+    print("Optional & firmware toolchains:")
+    print(f"  pio: {'found' if tools_info['pio'] else 'missing (required for firmware/native C++ builds)'}")
+    print(f"  g++: {'found' if tools_info['g++'] else 'missing (required for native tests/SDL preview)'}")
+    print(f"  sdl2 (pkg-config): {tools_info['sdl2'] or 'missing (required for --module lvgl)'}")
+    print(f"  node: {'found' if tools_info['node'] else 'missing (required for --module setup browser tests)'}")
+    print(f"  companion node_modules: {'installed' if tools_info['companion_node_modules'] else 'not installed (run npm --prefix \"03. Testing/companion\" ci)'}")
+    print(f"  Chrome/Edge: {'found' if tools_info['browser'] else 'missing (required for owner card & companion tests)'}")
 
 
 def new_project(name, destination):
@@ -263,6 +440,8 @@ def new_project(name, destination):
             "template_revision": revision,
         })
         reset_bug_log(checkout)
+        reset_testing_log(checkout)
+        reset_changelog(checkout, name, revision)
         check(checkout)
         subprocess.run(["git", "init", "-b", "main"], cwd=checkout, check=True)
         hook = checkout / ".githooks/pre-push"
@@ -304,12 +483,20 @@ def check_generation():
         report = (checkout / BUG_REPORT).read_text(encoding="utf-8")
         if report.partition(BUG_LOG_MARKER)[2] != EMPTY_BUG_LOG:
             raise ValueError("Generated project inherited entries in the bug log.")
+        testing = (checkout / TESTING_REPORT).read_text(encoding="utf-8")
+        if testing.partition(EVIDENCE_LOG_MARKER)[2] != EMPTY_EVIDENCE_LOG:
+            raise ValueError("Generated project inherited template entries in the evidence log.")
+        changelog = (checkout / "CHANGELOG.md").read_text(encoding="utf-8")
+        if "Generation smoke test" not in changelog or revision not in changelog:
+            raise ValueError("Generated project did not reset CHANGELOG.md cleanly.")
+        if not (checkout / "LICENSE").is_file():
+            raise ValueError("Generated project is missing default MIT LICENSE.")
         hooks_path = subprocess.check_output(
             ["git", "config", "--local", "--get", "core.hooksPath"], cwd=checkout, text=True
         ).strip()
         if hooks_path != ".githooks" or not os.access(checkout / ".githooks/pre-push", os.X_OK):
             raise ValueError("Generated project did not enable its main push guard.")
-        print("Generated project passed layout, module, bug report, and Git checks.")
+        print("Generated project passed layout, module, bug/evidence log, license, and Git checks.")
 
 
 def main():
@@ -317,6 +504,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="Show the current stage and document.")
     commands.add_parser("check", help="Validate status and lifecycle files.")
+    doctor = commands.add_parser("doctor", help="Inspect repository health and local toolchains.")
+    doctor.add_argument("--json", action="store_true", help="Print doctor output as JSON.")
     commands.add_parser("check-generation", help="Check a fresh project from the committed template.")
     stage = commands.add_parser("set-stage", help="Record a stage and its current focus.")
     stage.add_argument("stage", choices=STAGES)
@@ -326,6 +515,10 @@ def main():
     verification.add_argument(
         "--module", action="append", choices=MODULE_TARGETS, default=[],
         help="Add checks for an opt-in module. Repeat to check several.",
+    )
+    verification.add_argument(
+        "--capture-dir", type=Path, default=None,
+        help="Optional directory to save round LVGL replay PNG captures.",
     )
     new = commands.add_parser("new", help="Start a project from the committed template.")
     new.add_argument("name")
@@ -338,6 +531,14 @@ def main():
         elif args.command == "check":
             check(ROOT)
             print("Project files and status are valid.")
+        elif args.command == "doctor":
+            report = doctor_report(ROOT)
+            if args.json:
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            else:
+                print_doctor(report)
+            if not report["layout_ok"] or report["security_audit_findings"] > 0:
+                raise ValueError("Doctor found layout or security audit issues.")
         elif args.command == "check-generation":
             check_generation()
         elif args.command == "set-stage":
@@ -348,7 +549,7 @@ def main():
             write_status(ROOT, state)
             show_status(state)
         elif args.command == "verify":
-            verify(args.native_only, set(args.module))
+            verify(args.native_only, set(args.module), args.capture_dir)
         elif args.command == "new":
             new_project(args.name, args.destination)
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:

@@ -261,6 +261,7 @@ test("Offline page fits a narrow viewport and prints", () => runPage(async page 
   await page.goto(localUrl);
   await waitForText(page, "status", "USB setup needs a browser with Web Serial, such as desktop Chrome or Edge.");
   assert.equal(await page.locator("#connect").isDisabled(), true);
+  assert.equal(await page.locator("#connect").evaluate(el => el.getBoundingClientRect().height) >= 44, true);
   assert.equal(await page.locator("main").evaluate(main => main.scrollWidth <= innerWidth), true);
   const columns = await page.locator(".columns").evaluate(element => getComputedStyle(element).gridTemplateColumns);
   assert.equal(columns.split(" ").length, 1);

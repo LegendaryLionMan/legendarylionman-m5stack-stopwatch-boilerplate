@@ -2,6 +2,8 @@
 /.venv/
 /.idea/
 /.vscode/
+/.tmp/
+/.pytest_cache/
 *.local
 *.local.json
 *.local.h
@@ -12,6 +14,8 @@ watch_config.h
 __pycache__/
 node_modules/
 *.py[cod]
+*.log
+*.bak
 /artifacts/
 /sim_save.json
 *.pem

@@ -18,9 +18,10 @@ Install SDL2 development headers and `pkg-config` alongside the host compiler. O
 ```powershell
 pio run -e native-lvgl -t exec
 python tools/project.py verify --native-only --module lvgl
+python tools/project.py verify --native-only --module lvgl --capture-dir .tmp/lvgl-shots
 ```
 
-Click the controls on the preview. The graphical profile keeps the same portable timer as the console build. LVGL lays out and updates the view on both targets. The native path presents it in SDL2; the watch path uses RGB565 partial drawing and queries the real dimensions. The replay drives real SDL mouse events and compares captured pixel output. The starter's native preview uses a 468×468 fixture.
+Click the controls on the preview. The graphical profile keeps the same portable timer as the console build. LVGL lays out and updates the view on both targets. The native path presents it in SDL2; the watch path uses RGB565 partial drawing and queries the real dimensions. The replay drives real SDL mouse events, compares raw RGB565 pixel hashes for determinism, and saves round `468×468` circular RGBA PNG printscreens with transparent corners (pass `--shape square` to `tools/lvgl_replay.py` only when inspecting the raw rectangular framebuffer). The starter's native preview uses a 468×468 fixture.
 
 **Source lineage.** Casio `src/hw/device_display.cpp` demonstrated stride-aware PSRAM buffers and the shared hardware bring-up. Bear Watch's `src/main_native.cpp` and `tools/qa_native.ps1` demonstrated pointer events and replay. Pixel Pocket Color's `src/main_native.cpp` demonstrated deterministic state and reviewed references.
 

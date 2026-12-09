@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101817">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>StopWatch Setup</title>
   <style>
@@ -17,7 +19,10 @@
       --action: #c6f776;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
     main { width: min(100% - 2rem, 58rem); margin: clamp(1.25rem, 6vw, 4rem) auto; }
     h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 4.75rem); letter-spacing: -.075em; line-height: .98; }
     h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
@@ -25,7 +30,7 @@
     .transport { color: var(--muted); max-width: 38rem; margin: 1rem 0 1.25rem; }
     .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
     button, .key input {
-      min-height: 2.65rem;
+      min-height: 2.75rem;
       border: 1px solid var(--edge);
       border-radius: .65rem;
       padding: .55rem .85rem;
@@ -70,6 +75,8 @@
     .reference p { color: var(--muted); margin: .65rem 0 0; }
     [hidden] { display: none !important; }
     @media (max-width: 42rem) { .columns { grid-template-columns: 1fr; } }
+    @media (prefers-contrast: more) { :root { --edge: #7fa098; --muted: #d2e3dc; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     @media print {
       :root { color-scheme: light; background: #fff; color: #111; --panel: #fff; --edge: #aaa; --muted: #333; }
       main { width: 100%; margin: 0; }
