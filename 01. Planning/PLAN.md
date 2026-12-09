@@ -26,6 +26,8 @@ For a new app, replace the milestones with small slices that each have an accept
 | Round circular RGBA test printscreens (MOD-001) | The C152 panel is physically circular. `tools/lvgl_replay.py` emits 468×468 8-bit RGBA PNGs with transparent corners and a 1 px anti-aliased edge while keeping raw RGB565 hashes exact (`--shape square` available for raw-buffer debugging). |
 | Multi-harness tidiness, skill parity & secret audit (TPL-007) | Thin pointers (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), byte-identical `.agents/skills/` ↔ `.github/skills/`, root allowlist tests, and `tools/security_audit.py` prevent multi-agent clutter and secret/path leaks across harnesses. |
 | MIT default license (TPL-001) | Template ships with MIT `LICENSE`; new projects using another license must state that license explicitly and replace `LICENSE` when initialized. |
+| Mandatory README banner & visual QA gallery (TPL-008) | `tools/render_branding.py` renders `04. Documentation/header-banner.png` (`2240×720`) from `tools/branding.json` on `new`/`init`, and `tools/qa_capture.py` builds `qa_screenshots/01..06` (using authentic CI LVGL captures for `01..03` via `--lvgl-dir` when available) so visual regressions and stale README badges fail CI. |
+| Boilerplate lineage & 3-way manifest upgrades (TPL-009) | `project-status.json` records `boilerplate` metadata alongside `template_revision`; `tools/boilerplate-manifest.json` separates `managed`, `merge`, and `project_owned` paths so `project.py upgrade --apply` patches shared tooling safely on a branch while never touching project firmware or requirements. |
 
 ## Stage handoffs
 

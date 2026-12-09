@@ -1,5 +1,5 @@
 {
-  "name": "M5Stack StopWatch template",
+  "name": "M5Stack StopWatch Boilerplate",
   "kind": "template",
   "stage": "03",
   "focus": "Complete C152 battery and USB telemetry checks, live browser setup, and on-watch hotspot gesture, timeout, and expiry retests."

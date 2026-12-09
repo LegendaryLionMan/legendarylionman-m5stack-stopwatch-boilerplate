@@ -1,57 +1,188 @@
-# M5Stack StopWatch starter
+<p align="center">
+  <img src="04.%20Documentation/header-banner.png" alt="M5Stack StopWatch Boilerplate — Starter Firmware, LVGL 9.6 Preview & Offline Setup Companion" width="100%">
+</p>
 
-Start a new app on the M5Stack StopWatch with a working stopwatch core, a minimal device screen, native tests, and a project workflow that carries forward to the next checkout.
+<h1 align="center">M5Stack StopWatch Boilerplate</h1>
 
-[Open the printable HTML quick reference](quick-reference.html) for the starter watch controls and USB startup check.
+<p align="center">
+  A production-grade <strong>GitHub Template Repository</strong> for building <strong>M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED)</strong> applications — pairing a portable C++20 timer core, native SDL2 + LVGL 9.6 preview, power telemetry, USB Web Serial &amp; Wi-Fi hotspot setup companion, printable owner card, and manifest-driven boilerplate upgrades across every AI coding harness.
+</p>
 
-## Start a project
+<p align="center">
+  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-f0c53c?style=for-the-badge" alt="Release v1.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=for-the-badge" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/hardware-M5Stack%20StopWatch%20(ESP32--S3)-0f1b2e?style=for-the-badge" alt="M5Stack StopWatch ESP32-S3">
+  <img src="https://img.shields.io/badge/UI-LVGL%209.6%20%2B%20M5GFX-137f8e?style=for-the-badge" alt="LVGL 9.6 and M5GFX">
+  <img src="https://img.shields.io/badge/build-PlatformIO-4ade80?style=for-the-badge" alt="PlatformIO">
+</p>
 
-From a committed copy of this template, run:
+<p align="center">
+  <a href="#visual-preview">Visual Preview</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#built-with-this-boilerplate">Built with This Boilerplate</a> ·
+  <a href="#boilerplate-lineage--upgrades">Boilerplate Upgrades</a> ·
+  <a href="#technical-deep-dive">Technical Deep Dive</a> ·
+  <a href="#versioning--releases">Releases</a>
+</p>
+
+---
+
+## Visual Preview
+
+Every repository built from this boilerplate includes deterministic circular `468×468` RGBA watch captures, a single-page printable [`quick-reference.html`](quick-reference.html), and a responsive zero-CDN [`companion/index.html`](companion/index.html) setup hub verified across mobile and desktop viewports:
+
+| Watch Idle (`468×468` Round RGBA) | Watch Running (`468×468` Round RGBA) | Watch Paused (`468×468` Round RGBA) |
+| :---: | :---: | :---: |
+| <img src="qa_screenshots/01_watch_idle.png" width="210" alt="Watch Idle Dial"> | <img src="qa_screenshots/02_watch_running.png" width="210" alt="Watch Running Dial"> | <img src="qa_screenshots/03_watch_paused.png" width="210" alt="Watch Paused Dial"> |
+| **IDLE**: Cold-boot `00:00.0` `PAUSED` face with `A  Start` (`#c8f690`) &amp; `B  Reset` (`#2b333a`). | **RUNNING**: Active `RUNNING` readout (`#c8f690`) with `A  Pause` toggle and `468×468` circular mask. | **PAUSED**: Held elapsed time in `PAUSED` state ready to resume (`A`) or reset (`B`). |
+
+| Printable Quick Reference (`1120×850`) | Setup Companion · Mobile (`390×844`) | Setup Companion · Desktop (`1280×800`) |
+| :---: | :---: | :---: |
+| <img src="qa_screenshots/04_quick_reference.png" width="260" alt="Printable Owner Quick Reference"> | <img src="qa_screenshots/05_companion_mobile.png" width="165" alt="Mobile Setup Companion"> | <img src="qa_screenshots/06_companion_desktop.png" width="260" alt="Desktop Setup Companion"> |
+| **OWNER CARD**: Offline single-page print layout documenting button controls &amp; USB startup checks. | **MOBILE COMPANION**: `≥ 44×44 px` touch targets, `0px` overflow, live battery/VBUS/PSRAM telemetry. | **DESKTOP COMPANION**: Web Serial &amp; hotspot (`192.168.4.1`) setup with live brightness preview. |
+
+---
+
+## Quick Start
+
+### Option A — GitHub "Use this template" + `project.py init` (Recommended)
+
+Click **Use this template** on GitHub (or create with `gh`), clone your new repo, and initialize it in place:
 
 ```powershell
-python tools/project.py new "My Watch" ../m5stack-stopwatch-mywatch
-cd ../m5stack-stopwatch-mywatch
+gh repo create m5stack-stopwatch-myapp --template LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate --public --clone
+cd m5stack-stopwatch-myapp
+
+python tools/project.py init "My Watch App"
 python tools/project.py status
 ```
 
-The command copies tracked files from the template revision, records that revision, resets `project-status.json`, `03. Testing/BUG_REPORT.md`, `03. Testing/TESTING.md`, and `CHANGELOG.md`, and initializes a new Git repository on `main`. The starter firmware is already included. Set the new product's purpose, target hardware, and acceptance criteria in [Requirements](00.%20Requirements/REQUIREMENTS.md). On the source template, `python tools/project.py check-generation` checks a fresh checkout from the current commit.
+`init` sets `project-status.json` to Stage `00` with full `boilerplate` lineage, resets `03. Testing/BUG_REPORT.md`, `03. Testing/TESTING.md`, and `CHANGELOG.md` (`v0.1.0`), updates `tools/branding.json` + `README.md`, re-renders `04. Documentation/header-banner.png`, and enables `.githooks/pre-push` (pass `--skip-banner` to skip banner rendering).
 
-## Build and test
+### Option B — Local Clone + `project.py new`
 
-Install Python 3.10 or later, PlatformIO Core, and a host C++ compiler on PATH. On Windows, the reference host uses MSYS2 UCRT64's `g++`. Run from the repository root.
+From a committed copy of this boilerplate:
 
 ```powershell
+python tools/project.py new "My Watch App" ../m5stack-stopwatch-myapp
+cd ../m5stack-stopwatch-myapp
+python tools/project.py status
+```
+
+On the source boilerplate itself, `python tools/project.py check-generation` validates a fresh checkout generated from committed `HEAD`.
+
+### Verify, Preview & Build Locally
+
+```powershell
+# Inspect repository health, .githooks, skill parity & installed toolchains
 python tools/project.py doctor
 python tools/project.py check
 python tools/security_audit.py
+
+# Host unit tests, owner-card print/layout check & Web Serial/hotspot companion tests
+python -B -m unittest discover -s "03. Testing/host"
+python tools/check_owner_card.py
+node --test "03. Testing/companion/companion.test.cjs"
+
+# Regenerate hero banner & 6-shot visual QA gallery
+python tools/render_branding.py
+python tools/qa_capture.py
+
+# Native tests & ESP32-S3 firmware builds (requires PlatformIO Core + host g++ / SDL2)
+python tools/project.py verify --native-only
 python tools/project.py verify
+python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
 ```
 
-`doctor` reports local repo health, `.githooks` status, and installed toolchains (`pio`, `g++`, SDL2, `node`, Chrome/Edge). `verify` runs the security audit, host tests, native timer tests, native console demo, and builds the ESP32 firmware. It continues through independent checks and reports any failures at the end. Use `--native-only` for the fast host loop. See [Testing](03.%20Testing/TESTING.md) for physical checks and [Setup and architecture](04.%20Documentation/DEVELOPMENT.md) for flashing and recovery.
+See [USER_MANUAL.md](04.%20Documentation/USER_MANUAL.md) for the full owner & developer guide, [DEVELOPMENT.md](04.%20Documentation/DEVELOPMENT.md) for C152 bring-up/flashing, and [TESTING.md](03.%20Testing/TESTING.md) for hardware evidence rules.
 
-Choose an [optional module](02.%20Implementation/MODULES.md) when the new app needs a graphical LVGL/SDL preview, power diagnostics, or an owner setup companion. The default firmware and console demo stay available. Module verification is explicit, for example `python tools/project.py verify --module lvgl` (pass `--capture-dir .tmp/lvgl-shots` to save round `468×468` circular RGBA test printscreens for inspection).
+---
 
-## Project workflow
+## Built with This Boilerplate
 
-Start each change on a new branch and merge it into `main` through a GitHub pull request after the checks pass. See the [Git workflow](04.%20Documentation/GIT-WORKFLOW.md) to set up another computer or work on multiple branches in parallel.
+Public **M5Stack StopWatch (`m5stack-stopwatch-*`)** repositories showcasing this architecture and visual standard (see [04. Documentation/PROJECTS.md](04.%20Documentation/PROJECTS.md) — private repositories are omitted unless opted in):
 
-| Stage | Working document |
-|---|---|
-| 00. Requirements | [Product scope and acceptance](00.%20Requirements/REQUIREMENTS.md) |
-| 01. Planning | [Plan and decisions](01.%20Planning/PLAN.md), [ideas and experiments](01.%20Planning/IDEAS.md) |
-| 02. Implementation | [Firmware and boundaries](02.%20Implementation/README.md) |
-| 03. Testing | [Test matrix and evidence](03.%20Testing/TESTING.md), [bug report and debug sessions](03.%20Testing/BUG_REPORT.md) |
-| 04. Documentation | [Setup, architecture, and troubleshooting](04.%20Documentation/DEVELOPMENT.md) |
-| 05. Go-Live | [GitHub and release checklist](05.%20Go-Live/RELEASE.md) |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-casio">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-casio/main/docs/header-banner.png" alt="Casio F-91W Smart Watch Face Banner" width="100%">
+      </a>
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-casio">Casio F-91W Smart Watch Face</a></strong> — <code>adopted</code> (pre-boilerplate reference)<br>
+      ~49 FPS retro LCD watch face with live Open-Meteo weather, 5-lap chrono, Pomodoro timer, DST-aware alarm, and Web Setup Hub.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/docs/header-banner.png" alt="AMP Watch Web Radio Banner" width="100%">
+      </a>
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">AMP Watch (Winamp Web Radio)</a></strong> — <code>adopted</code> (pre-boilerplate reference)<br>
+      Winamp <code>base-2.91.wsz</code> inspired Wi-Fi MP3/AAC radio player with 46-brick bezel spectrum visualizers, DSP EQ, and ES8311 audio.</p>
+    </td>
+  </tr>
+</table>
 
-Read [AGENTS.md](AGENTS.md), [STRUCTURE-POLICY.md](04.%20Documentation/STRUCTURE-POLICY.md) (`CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` point to them), [SECURITY.md](SECURITY.md), and the [skill inventory](04.%20Documentation/SKILLS.md) when handing the project to an agent. See the [project review](01.%20Planning/PROJECT-REVIEW.md) for the evidence behind the starter choices and the [M5Stack ecosystem map](04.%20Documentation/M5STACK-ECOSYSTEM.md) for official tools, community repositories, and telemetry references.
+---
 
-When work changes stages, update the current focus with `python tools/project.py set-stage 01 "Plan the first user flow and its checks"`.
+## Boilerplate Lineage & Upgrades
 
-## Versioning
+Every derived project records its upstream boilerplate version and commit SHA in `project-status.json`. Check for upstream updates and apply manifest-classified patches safely on a branch without touching your app firmware or requirements:
 
-Current template release: [`v1.0.1`](https://github.com/LegendaryLionMan/m5stack-stopwatch-template/releases/tag/v1.0.1) — see [CHANGELOG.md](CHANGELOG.md).
+```powershell
+# Compare recorded boilerplate version against latest GitHub release
+python tools/project.py version
+
+# Inspect CHANGELOG release & upgrade notes between your version and latest
+python tools/project.py upgrade --check
+
+# Preview managed / merge / project-owned file diffs
+python tools/project.py upgrade --plan
+
+# Apply updates on a new branch via 3-way merge
+python tools/project.py upgrade --apply
+```
+
+Existing pre-boilerplate projects can record a starting baseline with `python tools/project.py adopt --version 1.1.0`. See [04. Documentation/BOILERPLATE-UPGRADES.md](04.%20Documentation/BOILERPLATE-UPGRADES.md) for the full contract.
+
+---
+
+## Technical Deep Dive
+
+<details>
+<summary><strong>1. Architecture, Lifecycle Stages (00–05) &amp; Multi-Harness Governance</strong></summary>
+
+| Layer | Files | Purpose |
+| :--- | :--- | :--- |
+| **Lifecycle (`00`–`05`)** | [`project-status.json`](project-status.json), [`REQUIREMENTS.md`](00.%20Requirements/REQUIREMENTS.md), [`PLAN.md`](01.%20Planning/PLAN.md), [`02. Implementation/`](02.%20Implementation/README.md), [`TESTING.md`](03.%20Testing/TESTING.md), [`DEVELOPMENT.md`](04.%20Documentation/DEVELOPMENT.md), [`RELEASE.md`](05.%20Go-Live/RELEASE.md) | Stage tracking, stable requirement IDs, architecture boundaries, evidence &amp; bug log, release checklist |
+| **Multi-Harness Governance** | [`AGENTS.md`](AGENTS.md), [`STRUCTURE-POLICY.md`](04.%20Documentation/STRUCTURE-POLICY.md), [`CLAUDE.md`](CLAUDE.md), [`GEMINI.md`](GEMINI.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Single canonical rulebook + thin harness pointers + root-tidiness allowlist (`AP1–AP6`) |
+| **Branding, QA &amp; Upgrades** | [`tools/project.py`](tools/project.py), [`render_branding.py`](tools/render_branding.py), [`qa_capture.py`](tools/qa_capture.py), [`boilerplate_upgrade.py`](tools/boilerplate_upgrade.py), [`boilerplate-manifest.json`](tools/boilerplate-manifest.json), [`security_audit.py`](tools/security_audit.py) | `init`/`new` scaffolding, `2240×720` banner rendering, 6-shot QA, 3-way boilerplate upgrades, secret/path audit |
+| **Firmware Core &amp; Adapters** | [`02. Implementation/firmware/`](02.%20Implementation/firmware/), [`platformio.ini`](platformio.ini) | Portable C++ stopwatch core isolated from ESP32-S3 C152 `M5IOE1`/`CO5300`/`M5PM1` hardware adapters |
+| **Owner Card &amp; Companion** | [`quick-reference.html`](quick-reference.html), [`companion/index.html`](companion/index.html) | Printable single-page quick reference + offline Web Serial &amp; SoftAP (`192.168.4.1`) setup companion |
+
+#### Synced Agent Skills (`.agents/skills/` ↔ `.github/skills/`)
+
+See [04. Documentation/SKILLS.md](04.%20Documentation/SKILLS.md): [`stopwatch-project`](.agents/skills/stopwatch-project/SKILL.md) · [`maintain-project-docs`](.agents/skills/maintain-project-docs/SKILL.md) · [`boilerplate-upgrade`](.agents/skills/boilerplate-upgrade/SKILL.md) · [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) · [`stopwatch-device-bringup`](.agents/skills/stopwatch-device-bringup/SKILL.md) · [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md).
+
+</details>
+
+<details>
+<summary><strong>2. Optional Firmware Profiles &amp; Verification Matrix</strong></summary>
+
+Choose an [optional module](02.%20Implementation/MODULES.md) when your app needs a graphical LVGL/SDL preview, power telemetry, or browser setup:
+
+- `--module lvgl`: Shared LVGL 9.6 timer UI on C152 + SDL2 headless replay (`tools/lvgl_replay.py`, exporting `468×468` RGBA PNGs with transparent corners; uploaded by CI as `lvgl-captures`).
+- `--module power`: `M5PM1` battery %, mV, USB VBUS mV, charge state, and free memory telemetry.
+- `--module setup` / `--module setup-ap`: `SW1` Web Serial JSON protocol and WPA2 SoftAP captive setup portal (`192.168.4.1`), tested via `tools/check_owner_card.py` and `03. Testing/companion/companion.test.cjs`.
+
+</details>
+
+---
+
+## Versioning & Releases
+
+This boilerplate follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) via Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases).
+
+- Current release: **[`v1.1.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.1.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
 
 ## License
 
-Default template license is [MIT](LICENSE). When creating a new project that uses a different license or third-party notices, state the chosen license explicitly and replace `LICENSE` before distribution.
+Default boilerplate license is [MIT](LICENSE). When creating a new project that uses a different license or third-party notices, explicitly state the chosen license and replace `LICENSE` before distribution.

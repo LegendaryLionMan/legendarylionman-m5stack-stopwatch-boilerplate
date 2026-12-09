@@ -4,6 +4,7 @@ import argparse
 from datetime import date
 from functools import partial
 import gzip
+import html
 from html.parser import HTMLParser
 import importlib
 import io
@@ -22,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
+
+import boilerplate_upgrade  # noqa: E402
+import render_branding  # noqa: E402
 STATUS_FILE = "project-status.json"
 BUG_REPORT = "03. Testing/BUG_REPORT.md"
 BUG_LOG_MARKER = "<!-- project-bug-log -->"
@@ -109,8 +113,21 @@ def read_status(root):
     ):
         raise ValueError(f"Invalid project fields in {STATUS_FILE}.")
     if state["kind"] == "project":
-        revision = state.get("template_revision")
-        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", revision):
+        lineage = state.get("boilerplate")
+        rev_candidates = [state.get("template_revision")]
+        if lineage is not None:
+            if not isinstance(lineage, dict):
+                raise ValueError(f"Invalid 'boilerplate' block in {STATUS_FILE}.")
+            for key in ("repo", "version", "revision", "synced_at"):
+                if not isinstance(lineage.get(key), str) or not lineage[key].strip():
+                    raise ValueError(f"Missing boilerplate.{key} in {STATUS_FILE}.")
+            boilerplate_upgrade.parse_semver(lineage["version"])
+            rev_candidates.append(lineage.get("revision"))
+        valid_revs = [
+            r for r in rev_candidates
+            if isinstance(r, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", r)
+        ]
+        if not valid_revs:
             raise ValueError(f"Record the full template revision in {STATUS_FILE}.")
     return state
 
@@ -167,12 +184,22 @@ def check(root):
         "tools/lvgl_sdl_flags.py",
         "tools/lvgl_replay.py",
         "tools/security_audit.py",
+        "tools/branding.json",
+        "tools/render_branding.py",
+        "tools/qa_capture.py",
+        "tools/boilerplate_upgrade.py",
+        "tools/boilerplate-manifest.json",
+        "04. Documentation/header-banner.png",
+        "04. Documentation/USER_MANUAL.md",
+        "04. Documentation/PROJECTS.md",
+        "04. Documentation/BOILERPLATE-UPGRADES.md",
         "03. Testing/companion/package.json",
         "03. Testing/companion/package-lock.json",
         "03. Testing/companion/companion.test.cjs",
         f"{HOST_TESTS}/test_verification.py",
         f"{HOST_TESTS}/test_lvgl_replay.py",
         f"{HOST_TESTS}/test_hygiene.py",
+        f"{HOST_TESTS}/test_boilerplate_upgrade.py",
         f"{FIRMWARE}/include/lv_conf.h",
         f"{FIRMWARE}/include/stopwatch_modules/lvgl/timer_view.h",
         *(f"{FIRMWARE}/include/stopwatch_modules/{module}.h" for module in ("display", "power", "setup", "setup_button")),
@@ -181,6 +208,10 @@ def check(root):
         )),
         ".agents/skills/stopwatch-project/SKILL.md",
         ".github/skills/stopwatch-project/SKILL.md",
+        ".agents/skills/maintain-project-docs/SKILL.md",
+        ".github/skills/maintain-project-docs/SKILL.md",
+        ".agents/skills/boilerplate-upgrade/SKILL.md",
+        ".github/skills/boilerplate-upgrade/SKILL.md",
         ".github/copilot-instructions.md",
         ".github/CONTRIBUTING.md",
         ".github/ISSUE_TEMPLATE/bug_report.md",
@@ -215,7 +246,7 @@ def reset_testing_log(checkout):
     testing.write_text(guidance + marker + EMPTY_EVIDENCE_LOG, encoding="utf-8", newline="\n")
 
 
-def reset_changelog(checkout, name, revision):
+def reset_changelog(checkout, name, revision, boilerplate_version="1.1.0"):
     today = date.today().isoformat()
     contents = "\n".join([
         "# Changelog",
@@ -228,11 +259,69 @@ def reset_changelog(checkout, name, revision):
         f"## [v0.1.0] - {today}",
         "",
         "### Added",
-        f"- Initialized **{name}** from `m5stack-stopwatch-template` (`{revision}`).",
+        (
+            f"- Initialized **{name}** from "
+            f"`{boilerplate_upgrade.DEFAULT_REPO}` (`v{boilerplate_version}`, `{revision}`)."
+        ),
         "- Default `LICENSE` is MIT; replace `LICENSE` and state the chosen license if distributing under different terms.",
         "",
     ])
     (checkout / "CHANGELOG.md").write_text(contents, encoding="utf-8", newline="\n")
+
+
+def _split_banner_title(name: str) -> tuple[str, str]:
+    words = [w for w in name.strip().split() if w]
+    if len(words) >= 2:
+        return " ".join(words[:-1]).upper(), words[-1].upper()
+    return (words[0].upper() if words else "STOPWATCH"), ""
+
+
+def _reset_branding_and_readme(checkout: Path, name: str, *, skip_banner: bool = False) -> None:
+    title_white, title_gold = _split_banner_title(name)
+    branding_path = checkout / "tools" / "branding.json"
+    cfg = render_branding.load_branding_config(branding_path)
+    cfg["eyebrow"] = f"{name.upper()} · M5STACK STOPWATCH C152"
+    cfg["title_white"] = title_white
+    cfg["title_gold"] = title_gold
+    cfg["subtitle"] = "M5Stack StopWatch C152 Application"
+    cfg["description"] = (
+        f"Custom ESP32-S3R8 StopWatch firmware, native tests, and offline setup companion for {name}."
+    )
+    cfg["version"] = "0.1.0"
+    pills = list(cfg.get("pills") or [])
+    if pills:
+        pills[-1] = {"label": "v0.1.0 · MIT", "tone": pills[-1].get("tone", "gold")}
+        cfg["pills"] = pills
+    branding_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+    readme_path = checkout / "README.md"
+    if readme_path.is_file():
+        readme = readme_path.read_text(encoding="utf-8")
+        readme = re.sub(
+            r'<h1 align="center">.*?</h1>',
+            f'<h1 align="center">{html.escape(name)}</h1>',
+            readme,
+            count=1,
+            flags=re.DOTALL,
+        )
+        readme = re.sub(r"release-v\d+\.\d+\.\d+-", "release-v0.1.0-", readme)
+        readme = re.sub(r"Release v\d+\.\d+\.\d+", "Release v0.1.0", readme)
+        readme = re.sub(r"/releases/tag/v\d+\.\d+\.\d+", "/releases/tag/v0.1.0", readme)
+        readme = re.sub(r"\[`v\d+\.\d+\.\d+`\]", "[`v0.1.0`]", readme)
+        readme_path.write_text(readme, encoding="utf-8", newline="\n")
+
+    if not skip_banner:
+        try:
+            render_branding.render_banner(
+                config_path=branding_path,
+                out_path=checkout / "04. Documentation" / "header-banner.png",
+            )
+        except (ImportError, OSError, ValueError, subprocess.SubprocessError) as error:
+            print(
+                f"Warning: could not re-render header-banner.png ({error}). "
+                "Run `python tools/render_branding.py` in an environment with Chrome/Edge or Playwright.",
+                file=sys.stderr,
+            )
 
 
 def show_status(state):
@@ -241,7 +330,11 @@ def show_status(state):
     print(f"Stage: {document.split('/')[0]}")
     print(f"Focus: {state['focus']}")
     print(f"Read: {document}")
-    if "template_revision" in state:
+    if isinstance(state.get("boilerplate"), dict):
+        bp = state["boilerplate"]
+        short_rev = str(bp.get("revision", ""))[:10]
+        print(f"Boilerplate: {bp.get('repo')} v{bp.get('version')} ({short_rev}, synced {bp.get('synced_at')})")
+    elif "template_revision" in state:
         print(f"Template revision: {state['template_revision']}")
 
 
@@ -412,7 +505,52 @@ def print_doctor(report):
     print(f"  Chrome/Edge: {'found' if tools_info['browser'] else 'missing (required for owner card & companion tests)'}")
 
 
-def new_project(name, destination):
+def _boilerplate_version_for(root: Path) -> str:
+    branding = root / "tools" / "branding.json"
+    if branding.is_file():
+        data = json.loads(branding.read_text(encoding="utf-8"))
+        ver = data.get("version")
+        if isinstance(ver, str) and ver.strip():
+            return boilerplate_upgrade.normalize_version(ver)
+    return "1.1.0"
+
+
+def _initialize_project_tree(
+    checkout: Path,
+    name: str,
+    revision: str,
+    boilerplate_version: str,
+    *,
+    skip_banner: bool = False,
+    init_git: bool = False,
+) -> None:
+    write_status(checkout, {
+        "name": name,
+        "kind": "project",
+        "stage": "00",
+        "focus": "Define the smallest user flow and its acceptance criteria.",
+        "template_revision": revision,
+        "boilerplate": {
+            "repo": boilerplate_upgrade.DEFAULT_REPO,
+            "version": boilerplate_version,
+            "revision": revision,
+            "synced_at": date.today().isoformat(),
+        },
+    })
+    reset_bug_log(checkout)
+    reset_testing_log(checkout)
+    reset_changelog(checkout, name, revision, boilerplate_version)
+    _reset_branding_and_readme(checkout, name, skip_banner=skip_banner)
+    check(checkout)
+    if init_git:
+        subprocess.run(["git", "init", "-b", "main"], cwd=checkout, check=True)
+    hook = checkout / ".githooks/pre-push"
+    hook.chmod(hook.stat().st_mode | 0o111)
+    if (checkout / ".git").exists():
+        subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], cwd=checkout, check=True)
+
+
+def new_project(name, destination, *, skip_banner=False):
     name = name.strip()
     if not name:
         raise ValueError("Enter a project name.")
@@ -423,6 +561,7 @@ def new_project(name, destination):
     revision = subprocess.check_output(
         ["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True
     ).strip()
+    boilerplate_version = _boilerplate_version_for(ROOT)
     committed_tree = subprocess.check_output(
         ["git", "archive", "--format=zip", revision], cwd=ROOT
     )
@@ -432,21 +571,9 @@ def new_project(name, destination):
             archive.extractall(checkout)
         if check(checkout)["kind"] != "template":
             raise ValueError("Run new from a committed template checkout.")
-        write_status(checkout, {
-            "name": name,
-            "kind": "project",
-            "stage": "00",
-            "focus": "Define the smallest user flow and its acceptance criteria.",
-            "template_revision": revision,
-        })
-        reset_bug_log(checkout)
-        reset_testing_log(checkout)
-        reset_changelog(checkout, name, revision)
-        check(checkout)
-        subprocess.run(["git", "init", "-b", "main"], cwd=checkout, check=True)
-        hook = checkout / ".githooks/pre-push"
-        hook.chmod(hook.stat().st_mode | 0o111)
-        subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], cwd=checkout, check=True)
+        _initialize_project_tree(
+            checkout, name, revision, boilerplate_version, skip_banner=skip_banner, init_git=True
+        )
 
         if os.name == "nt":
             # On Windows rename fails if the destination already exists.
@@ -458,7 +585,30 @@ def new_project(name, destination):
             except OSError:
                 destination.rmdir()
                 raise
-    print(f"Created {destination} from {revision}")
+    print(f"Created {destination} from v{boilerplate_version} ({revision})")
+
+
+def init_project(name, *, skip_banner=False, force=False, root=ROOT):
+    root = Path(root).resolve()
+    name = name.strip()
+    if not name:
+        raise ValueError("Enter a project name.")
+    state = check(root)
+    if state["kind"] == "project" and not force:
+        raise ValueError("Project is already initialized. Pass --force to re-initialize.")
+    revision = "0" * 40
+    if (root / ".git").exists():
+        try:
+            revision = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "HEAD"], cwd=root, text=True
+            ).strip()
+        except subprocess.SubprocessError:
+            revision = "0" * 40
+    boilerplate_version = _boilerplate_version_for(root)
+    _initialize_project_tree(
+        root, name, revision, boilerplate_version, skip_banner=skip_banner, init_git=False
+    )
+    print(f"Initialized {root} as '{name}' from boilerplate v{boilerplate_version} ({revision})")
 
 
 def check_generation():
@@ -475,11 +625,18 @@ def check_generation():
         revision = subprocess.check_output(
             ["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True
         ).strip()
+        bp = state.get("boilerplate") or {}
         if (
             branch != "main" or state["stage"] != "00"
-            or state["template_revision"] != revision or (checkout / ".pio").exists()
+            or state["template_revision"] != revision
+            or bp.get("revision") != revision
+            or bp.get("repo") != boilerplate_upgrade.DEFAULT_REPO
+            or (checkout / ".pio").exists()
         ):
-            raise ValueError("Generated project has unexpected Git, stage, or build state.")
+            raise ValueError("Generated project has unexpected Git, stage, lineage, or build state.")
+        branding = json.loads((checkout / "tools" / "branding.json").read_text(encoding="utf-8"))
+        if branding.get("version") != "0.1.0":
+            raise ValueError("Generated project did not reset tools/branding.json version to 0.1.0.")
         report = (checkout / BUG_REPORT).read_text(encoding="utf-8")
         if report.partition(BUG_LOG_MARKER)[2] != EMPTY_BUG_LOG:
             raise ValueError("Generated project inherited entries in the bug log.")
@@ -496,7 +653,7 @@ def check_generation():
         ).strip()
         if hooks_path != ".githooks" or not os.access(checkout / ".githooks/pre-push", os.X_OK):
             raise ValueError("Generated project did not enable its main push guard.")
-        print("Generated project passed layout, module, bug/evidence log, license, and Git checks.")
+        print("Generated project passed layout, lineage, banner, bug/evidence log, license, and Git checks.")
 
 
 def main():
@@ -523,6 +680,34 @@ def main():
     new = commands.add_parser("new", help="Start a project from the committed template.")
     new.add_argument("name")
     new.add_argument("destination", type=Path)
+    new.add_argument("--skip-banner", action="store_true", help="Skip re-rendering 04. Documentation/header-banner.png.")
+
+    init = commands.add_parser("init", help="Initialize this repository in place after 'Use this template'.")
+    init.add_argument("name")
+    init.add_argument("--skip-banner", action="store_true", help="Skip re-rendering 04. Documentation/header-banner.png.")
+    init.add_argument("--force", action="store_true", help="Re-initialize even if kind is already 'project'.")
+
+    version_cmd = commands.add_parser("version", help="Compare recorded boilerplate version with latest release.")
+    version_cmd.add_argument("--offline", action="store_true", help="Skip remote GitHub/git tag queries.")
+    version_cmd.add_argument("--json", action="store_true", help="Output JSON.")
+    version_cmd.add_argument("--remote-url", default=None, help=argparse.SUPPRESS)
+
+    adopt = commands.add_parser("adopt", help="Record starting boilerplate lineage in an existing project.")
+    adopt.add_argument("--version", required=True, help="Baseline boilerplate version (e.g. 1.1.0).")
+    adopt.add_argument("--revision", default=None, help="Baseline boilerplate commit SHA.")
+    adopt.add_argument("--repo", default=boilerplate_upgrade.DEFAULT_REPO)
+    adopt.add_argument("--remote-url", default=None, help=argparse.SUPPRESS)
+
+    upgrade = commands.add_parser("upgrade", help="Inspect or apply updates from the boilerplate repository.")
+    upgrade_mode = upgrade.add_mutually_exclusive_group(required=True)
+    upgrade_mode.add_argument("--check", action="store_true", help="Show changelog and upgrade notes between versions.")
+    upgrade_mode.add_argument("--plan", action="store_true", help="Preview managed/merge/project-owned diffs.")
+    upgrade_mode.add_argument("--apply", action="store_true", help="Apply upgrade patch on a new branch via 3-way merge.")
+    upgrade.add_argument("--to", default=None, help="Target boilerplate tag or version (default: latest release).")
+    upgrade.add_argument("--branch", default=None, help="Branch name to create for --apply.")
+    upgrade.add_argument("--managed-only", action="store_true", help="Only apply 'managed' paths, skipping 'merge' paths.")
+    upgrade.add_argument("--remote-url", default=None, help=argparse.SUPPRESS)
+
     args = parser.parse_args()
 
     try:
@@ -551,7 +736,48 @@ def main():
         elif args.command == "verify":
             verify(args.native_only, set(args.module), args.capture_dir)
         elif args.command == "new":
-            new_project(args.name, args.destination)
+            new_project(args.name, args.destination, skip_banner=args.skip_banner)
+        elif args.command == "init":
+            init_project(args.name, skip_banner=args.skip_banner, force=args.force)
+        elif args.command == "version":
+            info = boilerplate_upgrade.get_version_info(ROOT, offline=args.offline, remote_url=args.remote_url)
+            if args.json:
+                print(json.dumps(info, indent=2, ensure_ascii=False))
+            else:
+                print(f"Boilerplate: {info['boilerplate_repo']}")
+                print(f"Recorded version: {info['current_version'] or 'untracked'} ({info['current_revision'] or 'no revision'})")
+                print(f"Latest release: {info['latest_version'] or 'unavailable'} ({info['status']})")
+        elif args.command == "adopt":
+            lineage = boilerplate_upgrade.adopt_boilerplate(
+                ROOT, args.version, revision=args.revision, repo=args.repo, remote_url=args.remote_url
+            )
+            print(json.dumps(lineage, indent=2, ensure_ascii=False))
+        elif args.command == "upgrade":
+            if args.check:
+                res = boilerplate_upgrade.upgrade_check(ROOT, to_version=args.to, remote_url=args.remote_url)
+                print(f"Upgrade notes from {res['from_version'] or 'unknown'} -> {res['to_version']}:")
+                for entry in res["entries"]:
+                    print(f"\n## [v{entry['version']}] - {entry['date']}")
+                    print(entry["upgrade_notes"] or entry["body"])
+            elif args.plan:
+                res = boilerplate_upgrade.upgrade_plan(ROOT, to_version=args.to, remote_url=args.remote_url)
+                print(f"Upgrade plan {res['from_ref']} -> {res['to_ref']}:")
+                for category in ("managed", "merge", "project_owned", "unclassified"):
+                    items = res["changes"][category]
+                    print(f"  {category} ({len(items)}):")
+                    for item in items:
+                        print(f"    {item['status']}  {item['path']}")
+            elif args.apply:
+                res = boilerplate_upgrade.upgrade_apply(
+                    ROOT,
+                    to_version=args.to,
+                    branch=args.branch,
+                    remote_url=args.remote_url,
+                    managed_only=args.managed_only,
+                )
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+                if res["conflicts"]:
+                    raise ValueError("Upgrade applied with 3-way conflicts: " + ", ".join(res["conflicts"]))
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"Project command failed: {error}\n")
 

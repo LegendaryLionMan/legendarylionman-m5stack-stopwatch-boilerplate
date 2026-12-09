@@ -1,8 +1,27 @@
 # Changelog
 
-All notable changes to **M5Stack StopWatch Template** are documented in this file.
+All notable changes to **M5Stack StopWatch Boilerplate** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [v1.1.0] - 2026-12-09
+
+### Added
+- **Mandatory README Header Banner & Branding Engine**: Added `tools/branding.json` and `tools/render_branding.py` rendering `04. Documentation/header-banner.png` (`2240×720`, `1120×360 @ 2x`) in dark-midnight + gold with an authentic `display_view.cpp` round dial (`#101418`, `#c8f690` / `#2b333a` pills) via Playwright or headless Chrome/Edge fallback.
+- **In-Place Template Initialization (`project.py init`)**: Added `python tools/project.py init "<Name>"` for repos created via GitHub **Use this template**, sharing initialization with `project.py new` and automatically customizing `tools/branding.json`, `README.md`, and `04. Documentation/header-banner.png` (opt-out with `--skip-banner`).
+- **Visual QA Gallery & CI LVGL Artifact Pipeline**: Added `tools/qa_capture.py` producing 6 screenshots under `qa_screenshots/` (`01_watch_idle.png`, `02_watch_running.png`, `03_watch_paused.png` as `468×468` RGBA with transparent corners, `04_quick_reference.png`, `05_companion_mobile.png`, `06_companion_desktop.png`) with `0` console error, `0px` horizontal overflow, and `≥ 44×44 px` tap-target assertions. Updated `.github/workflows/verify.yml` `modules (lvgl)` to upload `.tmp/lvgl-captures` via `actions/upload-artifact@v7`.
+- **Boilerplate Lineage, Project Registry & 3-Way Upgrade System**: Added `tools/boilerplate-manifest.json`, `tools/boilerplate_upgrade.py`, `04. Documentation/BOILERPLATE-UPGRADES.md`, `04. Documentation/PROJECTS.md`, `04. Documentation/USER_MANUAL.md`, and `python tools/project.py version`, `adopt`, and `upgrade --check/--plan/--apply`, plus host unit & simulated upgrade tests (`03. Testing/host/test_boilerplate_upgrade.py`).
+- **New Synced Agent Skills**: Added `maintain-project-docs` and `boilerplate-upgrade` identically in `.agents/skills/` and `.github/skills/`.
+
+### Changed
+- Renamed repository and template metadata to **`legendarylionman-m5stack-stopwatch-boilerplate`** (`isTemplate: true`).
+- Rewrote `README.md` in showcase layout with centered header banner, `for-the-badge` shields, 2×3 `qa_screenshots/` gallery, dual Quick Start (`init` + `new`), "Built with This Boilerplate" public StopWatch gallery (`m5stack-stopwatch-casio`, `m5stack-stopwatch-radiowatch`), and collapsible Technical Deep Dive.
+- Extended `03. Testing/host/test_hygiene.py` and `tools/project.py check` to enforce banner existence/dimensions (`2240×720`), transparent-corner `468×468` RGBA captures, `qa_screenshots` root allowlist, and `branding.json`/`README.md`/`CHANGELOG.md` version parity.
+
+### Upgrade notes for derived projects
+- Existing projects predating `v1.1.0` can opt into lineage tracking with `python tools/project.py adopt --version 1.1.0`.
+- Run `python tools/project.py upgrade --plan` and `python tools/project.py upgrade --apply` to pull the new `tools/` (`render_branding.py`, `qa_capture.py`, `boilerplate_upgrade.py`, `boilerplate-manifest.json`), CI workflow artifact upload, host hygiene tests, and synced skills cleanly on a branch.
+- After upgrading, create or customize `tools/branding.json`, run `python tools/render_branding.py` and `python tools/qa_capture.py`, and run `python tools/project.py check` + `python -B -m unittest discover -s "03. Testing/host"`.
 
 ## [v1.0.1] - 2026-12-09
 

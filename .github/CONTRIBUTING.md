@@ -1,4 +1,4 @@
-# Contributing to M5Stack StopWatch Template
+# Contributing to M5Stack StopWatch Boilerplate
 
 Thanks for contributing! Follow [`AGENTS.md`](../AGENTS.md) and [`04. Documentation/STRUCTURE-POLICY.md`](../04.%20Documentation/STRUCTURE-POLICY.md) so the repository stays consistent across local machines, multiple AI harnesses, and CI.
 
