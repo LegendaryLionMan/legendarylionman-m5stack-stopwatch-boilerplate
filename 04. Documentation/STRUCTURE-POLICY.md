@@ -18,6 +18,7 @@ This policy keeps **M5Stack StopWatch** repositories organized when multiple hum
 ├── LICENSE                             # Default MIT License (state & replace if another applies)
 ├── platformio.ini                      # Root PlatformIO environments (native & ESP32-S3 C152)
 ├── quick-reference.html                # Printable offline owner card
+├── qa_screenshots/                     # 6-shot visual QA gallery (01..03 round 468x468 RGBA, 04..06 browser QA)
 ├── .editorconfig                       # Cross-OS encoding & indentation rules
 ├── .gitignore                          # Excludes .pio/, node_modules/, secrets, logs & .tmp/
 ├── .gitattributes                      # Line-ending rules for scripts & hooks
@@ -26,11 +27,11 @@ This policy keeps **M5Stack StopWatch** repositories organized when multiple hum
 ├── 01. Planning/                       # PLAN.md, IDEAS.md & PROJECT-REVIEW.md
 ├── 02. Implementation/                 # README.md, MODULES.md & firmware/ (portable core + board adapters)
 ├── 03. Testing/                        # TESTING.md, BUG_REPORT.md, native/, host/ & companion/
-├── 04. Documentation/                  # DEVELOPMENT.md, GIT-WORKFLOW.md, M5STACK-ECOSYSTEM.md, SKILLS.md, STRUCTURE-POLICY.md
+├── 04. Documentation/                  # header-banner.png, USER_MANUAL.md, BOILERPLATE-UPGRADES.md, PROJECTS.md, DEVELOPMENT.md, GIT-WORKFLOW.md, M5STACK-ECOSYSTEM.md, SKILLS.md, STRUCTURE-POLICY.md
 ├── 05. Go-Live/                        # RELEASE.md (firmware packaging, SemVer & GitHub Release checklist)
 │
 ├── companion/                          # Single-source HTML setup companion (Web Serial & hotspot AP)
-├── tools/                              # project.py, lvgl_replay.py, check_owner_card.py, embed_companion.py, security_audit.py
+├── tools/                              # project.py, render_branding.py, branding.json, qa_capture.py, boilerplate_upgrade.py, boilerplate-manifest.json, lvgl_replay.py, check_owner_card.py, embed_companion.py, security_audit.py
 ├── .agents/skills/<name>/SKILL.md      # Agent skills (Antigravity / Codex / generic agents)
 ├── .github/
 │   ├── copilot-instructions.md         # Thin pointer -> AGENTS.md (GitHub Copilot)
@@ -56,7 +57,9 @@ This policy keeps **M5Stack StopWatch** repositories organized when multiple hum
 4. **Synced Skills Parity**:
    - Keep `.agents/skills/<name>/SKILL.md` and `.github/skills/<name>/SKILL.md` **byte-for-byte identical**. Checked automatically by `python tools/project.py check` and `03. Testing/host/test_hygiene.py`.
 5. **Default License Transparency**:
-   - This template ships with `LICENSE` set to MIT by default. When creating a new project from the template that uses third-party assets or a different license, explicitly state the license choice and replace `LICENSE` before distribution.
+   - This boilerplate ships with `LICENSE` set to MIT by default. When creating a new project from the boilerplate that uses third-party assets or a different license, explicitly state the license choice and replace `LICENSE` before distribution.
+6. **Mandatory README Header Banner & QA Gallery**:
+   - Every repository opens `README.md` with `04. Documentation/header-banner.png` (`2240×720`, rendered from `tools/branding.json` via `python tools/render_branding.py`) and maintains `qa_screenshots/01..06` via `python tools/qa_capture.py` (with `01..03` as `468×468` RGBA with transparent corners). Enforced by `project.py check` and `test_hygiene.py`.
 
 ---
 

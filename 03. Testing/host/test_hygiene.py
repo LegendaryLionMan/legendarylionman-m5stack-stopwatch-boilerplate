@@ -1,9 +1,14 @@
+import json
 from pathlib import Path
+import re
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import boilerplate_upgrade
 import project
 import security_audit
 
@@ -42,9 +47,31 @@ ALLOWED_ROOT_DIRS = {
     "05. Go-Live",
     "__pycache__",
     "companion",
+    "qa_screenshots",
     "tools",
     "venv",
 }
+
+
+def _read_png_meta(path: Path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{path} is not a valid PNG"
+    pos = 8
+    ihdr = None
+    idat = bytearray()
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        payload = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", payload)
+        elif kind == b"IDAT":
+            idat.extend(payload)
+        elif kind == b"IEND":
+            break
+        pos += 12 + length
+    assert ihdr is not None, f"Missing IHDR in {path}"
+    return ihdr, bytes(idat)
 
 
 class HygieneTests(unittest.TestCase):
@@ -60,6 +87,52 @@ class HygieneTests(unittest.TestCase):
 
     def test_agents_and_github_skills_are_byte_identical(self):
         project.check_skills_parity(ROOT)
+
+    def test_header_banner_exists_with_exact_dimensions_and_readme_link(self):
+        banner = ROOT / "04. Documentation" / "header-banner.png"
+        self.assertTrue(banner.is_file(), "Missing 04. Documentation/header-banner.png")
+        (width, height, bit_depth, color_type, *_), _ = _read_png_meta(banner)
+        self.assertEqual((width, height, bit_depth), (2240, 720, 8))
+        self.assertIn(color_type, (2, 6))
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("04.%20Documentation/header-banner.png", readme)
+
+    def test_qa_screenshots_gallery_and_round_rgba_corners(self):
+        qa_dir = ROOT / "qa_screenshots"
+        self.assertTrue(qa_dir.is_dir(), "Missing qa_screenshots/ directory")
+        for name in ("01_watch_idle.png", "02_watch_running.png", "03_watch_paused.png"):
+            path = qa_dir / name
+            self.assertTrue(path.is_file(), f"Missing {path}")
+            (width, height, bit_depth, color_type, *_), idat = _read_png_meta(path)
+            self.assertEqual((width, height, bit_depth, color_type), (468, 468, 8, 6), name)
+            raw = zlib.decompress(idat)
+            stride = 1 + width * 4
+            for x, y in ((0, 0), (467, 0), (0, 467), (467, 467)):
+                alpha = raw[y * stride + 1 + x * 4 + 3]
+                self.assertEqual(alpha, 0, f"{name} corner {(x, y)} must be transparent")
+
+        for name in ("04_quick_reference.png", "05_companion_mobile.png", "06_companion_desktop.png"):
+            path = qa_dir / name
+            self.assertTrue(path.is_file(), f"Missing {path}")
+            (width, height, *_), _ = _read_png_meta(path)
+            self.assertGreater(width, 0)
+            self.assertGreater(height, 0)
+
+    def test_version_parity_across_branding_readme_and_changelog(self):
+        branding = json.loads((ROOT / "tools" / "branding.json").read_text(encoding="utf-8"))
+        version = boilerplate_upgrade.normalize_version(branding["version"])
+        pills = branding.get("pills") or []
+        self.assertTrue(any(f"v{version}" in str(p.get("label", "")) for p in pills))
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"release-v{version}-", readme)
+        self.assertIn(f"/releases/tag/v{version}", readme)
+
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        match = re.search(r"^##\s+\[(v?\d+\.\d+\.\d+)\]", changelog, re.MULTILINE)
+        self.assertIsNotNone(match, "CHANGELOG.md is missing a version heading")
+        self.assertEqual(boilerplate_upgrade.normalize_version(match.group(1)), version)
 
     def test_markdown_files_valid_utf8_without_nul_bytes(self):
         skip = {".git", ".pio", "node_modules", ".venv", "venv", ".tmp"}

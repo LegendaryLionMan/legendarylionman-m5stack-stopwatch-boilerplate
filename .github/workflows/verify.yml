@@ -46,9 +46,17 @@ jobs:
       - if: startsWith(matrix.module, 'setup')
         run: npm --prefix '03. Testing/companion' ci
       - run: python -m pip install platformio==6.2.0
-      - run: python tools/project.py verify --module "$STOPWATCH_MODULE"
+      - if: matrix.module != 'lvgl'
+        run: python tools/project.py verify --module "$STOPWATCH_MODULE"
         env:
           STOPWATCH_MODULE: ${{ matrix.module }}
+      - if: matrix.module == 'lvgl'
+        run: python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
+      - if: matrix.module == 'lvgl'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lvgl-captures
+          path: .tmp/lvgl-captures
 
   merge-ready:
     if: ${{ always() }}

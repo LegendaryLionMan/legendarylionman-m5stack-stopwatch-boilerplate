@@ -15,7 +15,7 @@
 - [ ] Verify the HTML quick reference matches the shipped controls, firmware capabilities, and setup instructions (TPL-003).
 - [ ] Verify packaged owner artwork belongs to this product and its labels match the current controls. Review an offline print from the release checkout.
 - [ ] For any optional profile in the release, log its source and dependency versions, the fresh-project build, relevant browser or fixture results, and physical acceptance evidence. Mark profiles with outstanding physical checks as pending.
-- [ ] Choose and record the SemVer version (`vX.Y.Z`, defaulting to `+1` patch unless a minor/major jump is chosen) and update [`CHANGELOG.md`](../CHANGELOG.md).
+- [ ] Choose and record the SemVer version (`vX.Y.Z`, defaulting to `+1` patch unless a minor/major jump is chosen), sync `tools/branding.json` + regenerate `04. Documentation/header-banner.png` (`python tools/render_branding.py`), refresh `qa_screenshots/` (`python tools/qa_capture.py`, replacing `01..03` with authentic LVGL captures via `--lvgl-dir` when available), update `README.md` release badge/link, and update [`CHANGELOG.md`](../CHANGELOG.md) (including `### Upgrade notes for derived projects` on the boilerplate).
 - [ ] Describe install and rollback steps, including partition or persisted-data implications if relevant.
 - [ ] Prepare firmware artifacts from the release commit and record checksums and any flashing offsets required by the chosen method.
 - [ ] Push `main` and annotated tag `git tag -a vX.Y.Z -m "Release vX.Y.Z"`, publish via `gh release create vX.Y.Z` (attaching verified firmware artifacts if applicable), and record the tag, release URL, and artifact names.

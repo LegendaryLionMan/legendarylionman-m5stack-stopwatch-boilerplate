@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security or privacy issue in **M5Stack StopWatch Template** or a project generated from it, please contact the maintainer directly rather than filing a public GitHub issue with secrets or exploit payloads.
+If you discover a security or privacy issue in **M5Stack StopWatch Boilerplate** or a project generated from it, please contact the maintainer directly rather than filing a public GitHub issue with secrets or exploit payloads.
 
 ## Threat Model
 
