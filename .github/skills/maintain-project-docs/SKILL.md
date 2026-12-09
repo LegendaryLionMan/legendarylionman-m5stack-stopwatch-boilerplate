@@ -17,7 +17,7 @@ Apply this skill automatically on every code, UI, firmware, tool, or release cha
 | :--- | :--- |
 | **Display UI, LVGL dial, quick reference, or companion** (`display_view.cpp`, `quick-reference.html`, `companion/`) | 1. Run `python tools/qa_capture.py` (using `--lvgl-dir` when CI/local LVGL captures are available) and visually inspect `qa_screenshots/*.png`.<br>2. Update `README.md` preview captions, `04. Documentation/USER_MANUAL.md`, and `stopwatch-quick-reference/SKILL.md` / `stopwatch-device-bringup/SKILL.md`. |
 | **Firmware, board adapter, or optional modules** (`02. Implementation/`, `platformio.ini`) | Update `README.md`, `02. Implementation/MODULES.md`, `03. Testing/TESTING.md`, and `04. Documentation/DEVELOPMENT.md`. |
-| **CLI tools, branding, lineage manifest, or governance** (`tools/`, `AGENTS.md`, `04. Documentation/`) | 1. Update `README.md`, `AGENTS.md`, `04. Documentation/STRUCTURE-POLICY.md`, and `04. Documentation/USER_MANUAL.md`.<br>2. Re-run `python tools/render_branding.py` if `tools/branding.json` changed. |
+| **CLI tools, branding, GitHub metadata, or governance** (`tools/`, `AGENTS.md`, `04. Documentation/`) | 1. Update `README.md`, `AGENTS.md`, `04. Documentation/STRUCTURE-POLICY.md`, `04. Documentation/HARDWARE-PLAYBOOK.md`, and `04. Documentation/USER_MANUAL.md`.<br>2. Re-run `python tools/render_branding.py` if `tools/branding.json` changed, and run `python tools/project.py sync-github --dry-run` if `github` metadata changed. |
 | **Any skill edit** | Keep `.agents/skills/<name>/SKILL.md` and `.github/skills/<name>/SKILL.md` **byte-for-byte identical** (`project.py check` and `test_hygiene.py` enforce parity). |
 | **Git push / release** | Follow Section 3 (SemVer Version Bump &amp; GitHub Release Gate). |
 
@@ -37,4 +37,4 @@ Before pushing a release to `origin`:
    - `04. Documentation/header-banner.png` (regenerate via `python tools/render_branding.py`)
    - `README.md` (release badge `release-vX.Y.Z-` and tag link `/releases/tag/vX.Y.Z`)
    - `CHANGELOG.md` (dated `## [vX.Y.Z] - YYYY-MM-DD` section, including `### Upgrade notes for derived projects` on the boilerplate)
-3. Verify `test_hygiene.py` version-parity assertions pass, commit, push `main` + annotated tag `vX.Y.Z`, and publish via `gh release create vX.Y.Z`.
+3. Verify `test_hygiene.py` (including version parity and internal Markdown anchor checks) passes, run `python tools/project.py sync-github` (and refresh `.tmp/social-preview.png` via `--social-preview` if needed), commit, push `main` + annotated tag `vX.Y.Z`, and publish via `gh release create vX.Y.Z` (`.github/workflows/release.yml` automatically attaches firmware `.bin` + `SHA256SUMS.txt` on `v*` tags).

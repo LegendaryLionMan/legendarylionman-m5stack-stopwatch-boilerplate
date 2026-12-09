@@ -4,128 +4,334 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f4f5f2">
-  <title>M5Stack StopWatch Quick Reference</title>
+  <meta name="theme-color" content="#0b1120">
+  <title>M5Stack StopWatch — Owner Quick Reference</title>
   <style>
     :root {
       color-scheme: light;
-      --paper: #f4f5f2;
-      --ink: #172321;
-      --secondary: #425451;
-      --border: #cfd9d5;
-      --accent: #145d53;
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-alt: #eef3fb;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f766e;
+      --blue: #1d4ed8;
+      --gold: #eab308;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-      background: var(--paper);
+      background: var(--bg);
       color: var(--ink);
-      font: 1rem/1.55 system-ui, sans-serif;
+      font: 0.96rem/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
     }
-    main { width: min(100% - 2rem, 54rem); margin: 2.5rem auto; }
-    header {
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 1.2rem;
-      margin-bottom: 1.5rem;
+    main {
+      width: min(100% - 2rem, 62rem);
+      margin: 1.5rem auto 2.5rem;
     }
-    header p { margin: 0; color: var(--accent); font-weight: 700; }
-    h1 { margin: .25rem 0 .75rem; font-size: clamp(2rem, 6vw, 3.35rem); line-height: 1.05; }
-    h2 { font-size: 1.22rem; margin: 0 0 .65rem; }
-    button {
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.15rem 1.4rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #070b16 0%, #0e1730 65%, #131c3a 100%);
+      color: #f8fafc;
+      border: 1.5px solid #2563eb;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+      margin-bottom: 1.25rem;
+    }
+    .hero-eyebrow {
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+    h1 {
+      margin: 0.2rem 0 0.25rem;
+      font-size: clamp(1.45rem, 4vw, 2rem);
+      line-height: 1.1;
+    }
+    h1 span {
+      color: #f0c53c;
+      font-style: italic;
+    }
+    .hero-sub {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    button, .btn-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       min-height: 2.75rem;
-      padding: .5rem .85rem;
-      border: 1px solid var(--accent);
-      border-radius: .35rem;
-      color: var(--accent);
-      background: transparent;
-      cursor: pointer;
+      min-width: 2.75rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
       font: inherit;
-      font-weight: 650;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
     }
-    button:hover { background: #dcebe5; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
-    figure { margin: 0; text-align: center; align-self: center; }
-    .dial {
-      width: min(100%, 13rem);
-      aspect-ratio: 1;
-      margin-inline: auto;
-      border: .3rem solid #315b53;
-      border-radius: 50%;
-      background: #101b19;
-      color: #e1fff1;
+    button {
+      background: #c8f690;
+      color: #172013;
+      border: 1px solid #c8f690;
+    }
+    button:hover { background: #b5ea75; }
+    .btn-link {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+    }
+    .btn-link:hover { background: #334155; }
+    :focus-visible { outline: 2px solid #f0c53c; outline-offset: 2px; }
+
+    h2 {
+      font-size: 1.02rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0f172a;
+      margin: 0 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .overview {
       display: grid;
-      align-content: center;
-      justify-items: center;
-      gap: .1rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 1.15rem;
+      align-items: stretch;
+      margin-bottom: 1.15rem;
     }
-    samp { font: 700 clamp(1.75rem, 6vw, 2.55rem)/1.2 ui-monospace, monospace; }
-    .state { font-size: .85rem; letter-spacing: .09em; }
-    figcaption { margin-top: .5rem; color: var(--secondary); font-size: .9rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+    figure {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .dial-svg {
+      display: block;
+      width: min(100%, 340px);
+      height: auto;
+    }
+    figcaption {
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
     dl, dd { margin: 0; }
-    dt { color: var(--accent); font-weight: 700; }
-    dd { margin-top: .2rem; }
-    dl div { padding: .7rem 0; border-top: 1px solid var(--border); }
-    .diagnostics { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
-    ol { margin: 0 0 .75rem; padding-inline-start: 1.35rem; }
-    li + li { margin-top: .35rem; }
-    a { color: var(--accent); text-underline-offset: .16em; }
-    code { overflow-wrap: anywhere; }
-    @media (max-width: 35rem) {
-      main { margin-block: 1.3rem; }
-      .overview { grid-template-columns: 1fr; }
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.96rem;
     }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    dd {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .control-item {
+      padding: 0.75rem 0.85rem;
+      border-radius: 9px;
+      background: var(--surface-alt);
+      border: 1px solid #dbe4f0;
+    }
+    .control-item + .control-item { margin-top: 0.65rem; }
+    .pill {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .pill-a { background: #c8f690; color: #172013; }
+    .pill-b { background: #2b333a; color: #f8fafc; }
+    .touch-note {
+      margin: 0.75rem 0 0;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
+      color: #164e63;
+      font-size: 0.86rem;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.15rem;
+    }
+    ol {
+      margin: 0 0 0.65rem;
+      padding-inline-start: 1.25rem;
+      font-size: 0.9rem;
+    }
+    li + li { margin-top: 0.3rem; }
+    code {
+      background: #e2e8f0;
+      padding: 0.08rem 0.32rem;
+      border-radius: 4px;
+      font-size: 0.84rem;
+      overflow-wrap: anywhere;
+    }
+    a.doc-link {
+      color: var(--blue);
+      font-weight: 600;
+      text-underline-offset: 0.16em;
+    }
+    .setup-p {
+      margin: 0 0 0.75rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 44rem) {
+      main { margin-block: 1rem; }
+      .overview { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
     @media print {
-      :root { --paper: white; --ink: black; --secondary: #252525; --accent: #1b3a35; }
-      main { width: auto; margin: 0; }
-      button { display: none; }
-      .overview { grid-template-columns: 2fr 3fr; }
-      .dial { background: white; color: black; }
-      figure, section, dl div { break-inside: avoid; }
+      @page { size: auto; margin: 10mm; }
+      :root { --bg: #ffffff; --surface: #ffffff; --surface-alt: #f8fafc; }
+      body { background: #ffffff; font-size: 0.86rem; line-height: 1.38; }
+      main { width: 100%; margin: 0; }
+      .hero {
+        background: #ffffff;
+        color: #000000;
+        border: 1.5px solid #0f172a;
+        box-shadow: none;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.75rem;
+      }
+      .hero-eyebrow, .hero-sub, h1 span { color: #1e293b; }
+      .hero-actions { display: none; }
+      .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.75rem; margin-bottom: 0.75rem; }
+      .bottom-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0.75rem; }
+      .card { padding: 0.75rem 0.85rem; break-inside: avoid; }
+      .dial-svg { width: min(100%, 265px); }
+      figure, section, .control-item { break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <p>M5Stack StopWatch · Starter firmware</p>
-      <h1>Quick reference</h1>
-      <button type="button" onclick="window.print()">Print card</button>
+    <header class="hero">
+      <div>
+        <p class="hero-eyebrow">M5Stack StopWatch C152 · ESP32-S3R8 · 468×468 AMOLED</p>
+        <h1>StopWatch <span>Quick Reference</span></h1>
+        <p class="hero-sub">Everyday controls, screen map, USB startup check &amp; offline setup companion.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" onclick="window.print()">Print card</button>
+        <a class="btn-link" href="companion/index.html">Open Setup Companion</a>
+      </div>
     </header>
+
     <div class="overview">
-      <figure>
-        <div class="dial">
-          <samp>00:00.0</samp>
-          <span class="state">PAUSED</span>
-        </div>
-        <figcaption>Elapsed minutes, seconds, and tenths</figcaption>
+      <figure class="card" aria-label="Annotated M5Stack StopWatch C152 screen map">
+        <svg class="dial-svg" viewBox="0 0 360 250" role="img" aria-label="Annotated 468x468 circular StopWatch dial showing heading, elapsed time, status, and buttons A and B">
+          <circle cx="180" cy="125" r="106" fill="#0b0f17" stroke="#334155" stroke-width="4" />
+          <circle cx="180" cy="125" r="98" fill="#101418" stroke="#2c343a" stroke-width="2" />
+          <!-- Left and Right hardware buttons -->
+          <rect x="66" y="110" width="8" height="30" rx="3" fill="#475569" />
+          <rect x="286" y="110" width="8" height="30" rx="3" fill="#475569" />
+          <!-- Dial content -->
+          <text x="180" y="72" text-anchor="middle" fill="#a4a9ad" font-size="9.5" font-weight="700" letter-spacing="2.2">STOPWATCH</text>
+          <text x="180" y="118" text-anchor="middle" fill="#f4f4ed" font-size="31" font-weight="700" font-family="ui-monospace, Consolas, monospace">00:00.0</text>
+          <text x="180" y="138" text-anchor="middle" fill="#a4a9ad" font-size="9.5" font-weight="700" letter-spacing="1.8">PAUSED</text>
+          <!-- Touch / button pills -->
+          <rect x="115" y="158" width="60" height="24" rx="12" fill="#c8f690" />
+          <text x="145" y="174" text-anchor="middle" fill="#172013" font-size="10.5" font-weight="800">A  Start</text>
+          <rect x="185" y="158" width="60" height="24" rx="12" fill="#2b333a" />
+          <text x="215" y="174" text-anchor="middle" fill="#f4f4ed" font-size="10.5" font-weight="800">B  Reset</text>
+          <!-- Callout annotations -->
+          <line x1="66" y1="118" x2="50" y2="54" stroke="#22c55e" stroke-width="1.6" />
+          <circle cx="48" cy="44" r="10" fill="#166534" />
+          <text x="48" y="47.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">1</text>
+          <text x="4" y="70" fill="#0f172a" font-size="9.5" font-weight="700">Btn A</text>
+          <text x="4" y="82" fill="#475569" font-size="8.5">Start / Pause</text>
+
+          <line x1="294" y1="118" x2="310" y2="54" stroke="#2563eb" stroke-width="1.6" />
+          <circle cx="312" cy="44" r="10" fill="#1d4ed8" />
+          <text x="312" y="47.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">2</text>
+          <text x="308" y="70" fill="#0f172a" font-size="9.5" font-weight="700">Btn B</text>
+          <text x="308" y="82" fill="#475569" font-size="8.5">Reset / AP</text>
+
+          <line x1="242" y1="196" x2="320" y2="186" stroke="#0f766e" stroke-width="1.6" />
+          <circle cx="334" cy="186" r="10" fill="#0f766e" />
+          <text x="334" y="189.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">3</text>
+          <text x="302" y="207" fill="#0f172a" font-size="9.5" font-weight="700">468×468</text>
+          <text x="302" y="218" fill="#475569" font-size="8.5">Touch glass</text>
+        </svg>
+        <figcaption>Circular C152 glass · monotonic tenths readout &amp; touch pills (LVGL profile)</figcaption>
       </figure>
-      <section aria-labelledby="controls">
+
+      <section class="card" aria-labelledby="controls">
         <h2 id="controls">Controls</h2>
         <dl>
-          <div><dt>Button A · Start or pause</dt>
-            <dd>Press to start timing. Press again to pause. The next press resumes from the displayed time.</dd></div>
-          <div><dt>Button B · Reset</dt>
-            <dd>Press to return to zero. A running timer continues from zero. A paused timer stays paused.</dd></div>
+          <div class="control-item">
+            <dt><span class="pill pill-a">Btn A</span> Button A · Start or pause</dt>
+            <dd>Press to start timing. Press again to pause. The next press resumes from the displayed time.</dd>
+          </div>
+          <div class="control-item">
+            <dt><span class="pill pill-b">Btn B</span> Button B · Reset</dt>
+            <dd>Press to return to zero. A running timer continues from zero. A paused timer stays paused.</dd>
+          </div>
         </dl>
+        <p class="touch-note">
+          <strong>Touchscreen &amp; Hotspot:</strong> With the LVGL profile installed, tap <strong>A Start/Pause</strong> or <strong>B Reset</strong> directly on the glass. With <code>setup-ap</code>, hold <strong>Btn B (~1.6s)</strong> to toggle the Wi-Fi setup hotspot.
+        </p>
       </section>
     </div>
-    <section class="diagnostics" aria-labelledby="usb">
-      <h2 id="usb">USB startup check</h2>
-      <ol>
-        <li>Connect the watch with a USB data cable and run <code>pio device list</code> to identify its port.</li>
-        <li>Open <code>pio device monitor -p COMx -b 115200</code> with the actual port. Reset the watch if you attached after boot.</li>
-        <li>Look for <code>StopWatch ready</code> with the panel size and PSRAM. The watch should show zero in the paused state.</li>
-      </ol>
-      <a href="04.%20Documentation/DEVELOPMENT.md">Open build and recovery instructions</a>
-    </section>
-    <section class="diagnostics" aria-labelledby="setup">
-      <h2 id="setup">Optional browser setup</h2>
-      <p>With the Setup firmware profile installed, use the companion to read device status and change display brightness.</p>
-      <a href="companion/index.html">Open the setup companion</a>
-    </section>
+
+    <div class="bottom-grid">
+      <section class="card" aria-labelledby="usb">
+        <h2 id="usb">USB startup check</h2>
+        <ol>
+          <li>Connect the watch with a USB data cable and run <code>pio device list</code> to identify its port.</li>
+          <li>Open <code>pio device monitor -p COMx -b 115200</code> (reset the watch if attached after boot).</li>
+          <li>Confirm <code>StopWatch ready</code> with panel dimensions (<code>468×468</code>) and PSRAM (~8 MB), and <code>00:00.0</code> paused on screen.</li>
+        </ol>
+        <a class="doc-link" href="04.%20Documentation/DEVELOPMENT.md">Open build, bring-up &amp; recovery instructions</a>
+      </section>
+
+      <section class="card" aria-labelledby="setup">
+        <h2 id="setup">Optional browser setup</h2>
+        <p class="setup-p">
+          With the <code>setup</code> or <code>setup-ap</code> profile flashed, connect over USB Web Serial (Chrome/Edge) or the watch hotspot (<code>192.168.4.1</code>) to inspect battery/VBUS/PSRAM telemetry and persist brightness.
+        </p>
+        <a class="doc-link" href="companion/index.html">Open the offline setup companion</a>
+      </section>
+    </div>
   </main>
 </body>
 </html>

@@ -25,6 +25,8 @@ If the panel is dark, capture startup over USB and distinguish expander failure,
 
 ## Maintainer notes
 
-Use the [M5Stack ecosystem map](M5STACK-ECOSYSTEM.md) to find official tools and examples, community implementations, and the upstream APIs behind the sibling projects' telemetry.
+Use the [C152 Hardware & Optimization Playbook](HARDWARE-PLAYBOOK.md) for verified LVGL 9.6 performance rules (`49.3 FPS` baseline, OPI PSRAM buffers, even `CO5300` multi-rect invalidation), `80/240 MHz` CPU scaling, `ES8311` speaker channel isolation, `HWCDC` 1 KB serial buffering, and 3-strike Safe Mode, and use the [M5Stack ecosystem map](M5STACK-ECOSYSTEM.md) for official tools (`M5StopWatch-UserDemo`, `M5StopWatch-PowerDemo`) and community feature examples.
+
+Run `python tools/bench_hw.py --port COMx` for USB serial diagnostics and A/B `BENCH` JSON comparisons, and `python tools/release_package.py --version vX.Y.Z --all` to package merged flashable `.bin` firmware bundles + `SHA256SUMS.txt`.
 
 Keep secrets in ignored local configuration or in the platform’s credential store. Commit only blank or synthetic sample values. Use GitHub’s CI logs for checkout, compiler, and build evidence. Append flashed-device and wearer results to the test log.

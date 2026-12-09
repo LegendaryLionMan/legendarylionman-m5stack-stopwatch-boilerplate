@@ -189,10 +189,13 @@ def check(root):
         "tools/qa_capture.py",
         "tools/boilerplate_upgrade.py",
         "tools/boilerplate-manifest.json",
+        "tools/bench_hw.py",
+        "tools/release_package.py",
         "04. Documentation/header-banner.png",
         "04. Documentation/USER_MANUAL.md",
         "04. Documentation/PROJECTS.md",
         "04. Documentation/BOILERPLATE-UPGRADES.md",
+        "04. Documentation/HARDWARE-PLAYBOOK.md",
         "03. Testing/companion/package.json",
         "03. Testing/companion/package-lock.json",
         "03. Testing/companion/companion.test.cjs",
@@ -206,18 +209,31 @@ def check(root):
         *(f"{FIRMWARE}/src/modules/{source}.cpp" for source in (
             "display_view", "display_native", "display_esp32", "power", "setup",
         )),
-        ".agents/skills/stopwatch-project/SKILL.md",
-        ".github/skills/stopwatch-project/SKILL.md",
-        ".agents/skills/maintain-project-docs/SKILL.md",
-        ".github/skills/maintain-project-docs/SKILL.md",
-        ".agents/skills/boilerplate-upgrade/SKILL.md",
-        ".github/skills/boilerplate-upgrade/SKILL.md",
+        *(
+            path
+            for skill in (
+                "stopwatch-project",
+                "maintain-project-docs",
+                "boilerplate-upgrade",
+                "stopwatch-quick-reference",
+                "stopwatch-device-bringup",
+                "stopwatch-power-telemetry",
+                "stopwatch-ui-layout",
+                "stopwatch-sensors-audio",
+                "stopwatch-storage-safemode",
+            )
+            for path in (f".agents/skills/{skill}/SKILL.md", f".github/skills/{skill}/SKILL.md")
+        ),
         ".github/copilot-instructions.md",
         ".github/CONTRIBUTING.md",
+        ".github/release.yml",
+        ".github/dependabot.yml",
         ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/feature_request.md",
         ".github/ISSUE_TEMPLATE/config.yml",
         ".github/workflows/verify.yml",
+        ".github/workflows/release.yml",
+        ".github/workflows/pages.yml",
         ".githooks/pre-push",
         "04. Documentation/GIT-WORKFLOW.md",
         *STAGES.values(),
@@ -276,6 +292,71 @@ def _split_banner_title(name: str) -> tuple[str, str]:
     return (words[0].upper() if words else "STOPWATCH"), ""
 
 
+BOILERPLATE_ONLY_TOPICS = {"boilerplate", "template", "github-template", "ai-agents"}
+_TOPIC_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
+
+
+def validate_github_topics(topics):
+    if not isinstance(topics, list) or not topics:
+        raise ValueError("tools/branding.json github.topics must be a non-empty list.")
+    if len(topics) > 20:
+        raise ValueError("GitHub allows at most 20 repository topics.")
+    seen = set()
+    cleaned = []
+    for raw in topics:
+        if not isinstance(raw, str) or not _TOPIC_RE.fullmatch(raw):
+            raise ValueError(
+                f"Invalid GitHub topic {raw!r}: use lowercase letters, digits, and hyphens (max 50 chars)."
+            )
+        if raw not in seen:
+            seen.add(raw)
+            cleaned.append(raw)
+    return cleaned
+
+
+def sync_github_metadata(
+    root=ROOT,
+    *,
+    repo=None,
+    dry_run=False,
+    enable_delete_branch=True,
+    enable_discussions=False,
+):
+    branding = render_branding.load_branding_config(Path(root) / "tools" / "branding.json")
+    gh_cfg = branding.get("github") or {}
+    description = str(gh_cfg.get("description") or "").strip()
+    homepage = str(gh_cfg.get("homepage") or "").strip()
+    topics = validate_github_topics(gh_cfg.get("topics") or [])
+    if not description:
+        raise ValueError("tools/branding.json github.description is required.")
+
+    cmd = ["gh", "repo", "edit"]
+    if repo:
+        cmd.append(repo)
+    cmd.extend(["--description", description])
+    if homepage:
+        cmd.extend(["--homepage", homepage])
+    if enable_delete_branch:
+        cmd.append("--delete-branch-on-merge")
+    if enable_discussions:
+        cmd.append("--enable-discussions")
+    for topic in topics:
+        cmd.extend(["--add-topic", topic])
+
+    plan = {
+        "repo": repo or "<current>",
+        "description": description,
+        "homepage": homepage,
+        "topics": topics,
+        "delete_branch_on_merge": enable_delete_branch,
+        "enable_discussions": enable_discussions,
+        "command": cmd,
+    }
+    if not dry_run:
+        subprocess.run(cmd, cwd=root, check=True)
+    return plan
+
+
 def _reset_branding_and_readme(checkout: Path, name: str, *, skip_banner: bool = False) -> None:
     title_white, title_gold = _split_banner_title(name)
     branding_path = checkout / "tools" / "branding.json"
@@ -292,6 +373,16 @@ def _reset_branding_and_readme(checkout: Path, name: str, *, skip_banner: bool =
     if pills:
         pills[-1] = {"label": "v0.1.0 · MIT", "tone": pills[-1].get("tone", "gold")}
         cfg["pills"] = pills
+    gh_cfg = dict(cfg.get("github") or {})
+    base_topics = [t for t in (gh_cfg.get("topics") or []) if t not in BOILERPLATE_ONLY_TOPICS]
+    if not base_topics:
+        base_topics = ["m5stack", "m5stack-stopwatch", "esp32-s3", "lvgl", "platformio", "smartwatch"]
+    gh_cfg["description"] = (
+        f"{name} — M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED) firmware and offline setup companion."
+    )
+    gh_cfg["topics"] = base_topics
+    gh_cfg["homepage"] = ""
+    cfg["github"] = gh_cfg
     branding_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     readme_path = checkout / "README.md"
@@ -708,6 +799,12 @@ def main():
     upgrade.add_argument("--managed-only", action="store_true", help="Only apply 'managed' paths, skipping 'merge' paths.")
     upgrade.add_argument("--remote-url", default=None, help=argparse.SUPPRESS)
 
+    sync_gh = commands.add_parser("sync-github", help="Sync description, topics, and homepage from tools/branding.json.")
+    sync_gh.add_argument("--repo", default=None, help="Optional owner/repo target (defaults to current GitHub remote).")
+    sync_gh.add_argument("--dry-run", action="store_true", help="Print the validated GitHub metadata plan without editing.")
+    sync_gh.add_argument("--no-delete-branch", action="store_true", help="Do not pass --delete-branch-on-merge.")
+    sync_gh.add_argument("--enable-discussions", action="store_true", help="Enable GitHub Discussions on the repository.")
+
     args = parser.parse_args()
 
     try:
@@ -778,6 +875,15 @@ def main():
                 print(json.dumps(res, indent=2, ensure_ascii=False))
                 if res["conflicts"]:
                     raise ValueError("Upgrade applied with 3-way conflicts: " + ", ".join(res["conflicts"]))
+        elif args.command == "sync-github":
+            plan = sync_github_metadata(
+                ROOT,
+                repo=args.repo,
+                dry_run=args.dry_run,
+                enable_delete_branch=not args.no_delete_branch,
+                enable_discussions=args.enable_discussions,
+            )
+            print(json.dumps(plan, indent=2, ensure_ascii=False))
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"Project command failed: {error}\n")
 

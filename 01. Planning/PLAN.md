@@ -28,6 +28,7 @@ For a new app, replace the milestones with small slices that each have an accept
 | MIT default license (TPL-001) | Template ships with MIT `LICENSE`; new projects using another license must state that license explicitly and replace `LICENSE` when initialized. |
 | Mandatory README banner & visual QA gallery (TPL-008) | `tools/render_branding.py` renders `04. Documentation/header-banner.png` (`2240×720`) from `tools/branding.json` on `new`/`init`, and `tools/qa_capture.py` builds `qa_screenshots/01..06` (using authentic CI LVGL captures for `01..03` via `--lvgl-dir` when available) so visual regressions and stale README badges fail CI. |
 | Boilerplate lineage & 3-way manifest upgrades (TPL-009) | `project-status.json` records `boilerplate` metadata alongside `template_revision`; `tools/boilerplate-manifest.json` separates `managed`, `merge`, and `project_owned` paths so `project.py upgrade --apply` patches shared tooling safely on a branch while never touching project firmware or requirements. |
+| GitHub topics, Pages, automated release packaging & C152 playbook (TPL-010) | Storing GitHub `description`/`topics`/`homepage` in `tools/branding.json` (`sync-github`) keeps discoverability consistent across forks; `.github/workflows/pages.yml` serves `quick-reference.html` + `companion/index.html` over HTTPS for frictionless Web Serial; `04. Documentation/HARDWARE-PLAYBOOK.md`, `tools/bench_hw.py`, and `tools/release_package.py` capture proven C152 optimizations from sibling apps. |
 
 ## Stage handoffs
 

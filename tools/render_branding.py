@@ -340,7 +340,9 @@ def build_banner_html(cfg: dict[str, Any]) -> str:
 """
 
 
-def _render_with_playwright(html_content: str, out_path: Path) -> bool:
+def _render_with_playwright(
+    html_content: str, out_path: Path, *, width: int = 1120, height: int = 360, scale: int = 2
+) -> bool:
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -349,7 +351,7 @@ def _render_with_playwright(html_content: str, out_path: Path) -> bool:
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page(viewport={"width": 1120, "height": 360}, device_scale_factor=2)
+            page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=scale)
             page.set_content(html_content, wait_until="load")
             page.wait_for_timeout(150)
             page.screenshot(path=str(out_path))
@@ -359,7 +361,9 @@ def _render_with_playwright(html_content: str, out_path: Path) -> bool:
         return False
 
 
-def _render_with_chromium_cli(html_content: str, out_path: Path) -> None:
+def _render_with_chromium_cli(
+    html_content: str, out_path: Path, *, width: int = 1120, height: int = 360, scale: int = 2
+) -> None:
     check_owner_card = __import__("check_owner_card")
     chrome = check_owner_card.browser_path()
     with tempfile.TemporaryDirectory(prefix="stopwatch-banner-") as temp:
@@ -373,8 +377,8 @@ def _render_with_chromium_cli(html_content: str, out_path: Path) -> None:
                 "--disable-gpu",
                 "--disable-background-networking",
                 f"--user-data-dir={directory / 'profile'}",
-                "--window-size=1120,360",
-                "--force-device-scale-factor=2",
+                f"--window-size={width},{height}",
+                f"--force-device-scale-factor={scale}",
                 "--hide-scrollbars",
                 f"--screenshot={out_path}",
                 page_file.as_uri(),
@@ -385,6 +389,35 @@ def _render_with_chromium_cli(html_content: str, out_path: Path) -> None:
         )
     if not out_path.is_file() or out_path.stat().st_size == 0:
         raise ValueError(f"Headless browser did not produce banner image at {out_path}")
+
+
+def build_social_preview_html(cfg: dict[str, Any]) -> str:
+    """Wrap the 1120x360 hero banner inside a 1280x640 OpenGraph frame."""
+    banner_html = build_banner_html(cfg)
+    style_patch = """
+  html, body { width: 1280px !important; height: 640px !important; background: #050811 !important;
+               display: flex; align-items: center; justify-content: center; padding: 0; }
+  .banner { flex-shrink: 0 !important; box-shadow: 0 32px 80px rgba(0, 0, 0, 0.78), 0 0 60px rgba(240, 197, 60, 0.14); }
+"""
+    return banner_html.replace("</style>", style_patch + "</style>")
+
+
+def render_social_preview(
+    *,
+    config_path: Path = DEFAULT_CONFIG_PATH,
+    out_path: Path,
+    overrides: dict[str, Any] | None = None,
+) -> Path:
+    cfg = load_branding_config(config_path)
+    if overrides:
+        for key, value in overrides.items():
+            if value is not None:
+                cfg[key] = value
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    html_content = build_social_preview_html(cfg)
+    if not _render_with_playwright(html_content, out_path, width=1280, height=640, scale=1):
+        _render_with_chromium_cli(html_content, out_path, width=1280, height=640, scale=1)
+    return out_path
 
 
 def render_banner(
@@ -409,6 +442,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render 1120x360 @ 2x 04. Documentation/header-banner.png")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT_PATH)
+    parser.add_argument(
+        "--social-preview",
+        type=Path,
+        default=None,
+        help="Optional output path for a 1280x640 GitHub OpenGraph social-preview PNG (e.g. .tmp/social-preview.png).",
+    )
     parser.add_argument("--eyebrow", default=None)
     parser.add_argument("--title-white", default=None)
     parser.add_argument("--title-gold", default=None)
@@ -425,6 +464,10 @@ def main(argv: list[str] | None = None) -> int:
         "description": args.desc,
         "version": args.version,
     }
+    if args.social_preview is not None:
+        out = render_social_preview(config_path=args.config, out_path=args.social_preview, overrides=overrides)
+        print(f"Rendered 1280x640 social preview {out} ({out.stat().st_size:,} bytes)")
+        return 0
     out = render_banner(config_path=args.config, out_path=args.out, overrides=overrides)
     print(f"Rendered {out} ({out.stat().st_size:,} bytes)")
     return 0

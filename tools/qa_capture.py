@@ -238,7 +238,7 @@ def _assert_layout_hygiene(page: Page, label: str) -> None:
     assert not undersized, f"{label}: undersized primary tap targets (<44px): {undersized}"
 
 
-def capture_all(*, lvgl_dir: Path | None = None, out_dir: Path = QA_DIR) -> int:
+def capture_all(*, lvgl_dir: Path | None = None, out_dir: Path = QA_DIR, skip_dials: bool = False) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     httpd, port = _start_server(ROOT)
     base_url = f"http://127.0.0.1:{port}"
@@ -256,7 +256,10 @@ def capture_all(*, lvgl_dir: Path | None = None, out_dir: Path = QA_DIR) -> int:
             browser = p.chromium.launch()
 
             # 1-3. Round 468x468 StopWatch dials (authentic LVGL artifact if provided, else canvas mirror)
-            if lvgl_dir is not None:
+            if skip_dials:
+                for out_name, *_ in DIAL_STATES:
+                    _verify_round_rgba_png(out_dir / out_name)
+            elif lvgl_dir is not None:
                 for out_name, src_stem, *_ in DIAL_STATES:
                     src = lvgl_dir / f"{src_stem}.png"
                     if not src.is_file():
@@ -334,10 +337,15 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional directory with authentic LVGL replay PNGs (idle.png, running.png, paused.png).",
     )
+    parser.add_argument(
+        "--skip-dials",
+        action="store_true",
+        help="Keep existing 01..03 dial PNGs (e.g. authentic CI LVGL renders) and refresh 04..06 only.",
+    )
     parser.add_argument("--out-dir", type=Path, default=QA_DIR)
     args = parser.parse_args(argv)
     lvgl = args.lvgl_dir.resolve() if args.lvgl_dir is not None else None
-    return capture_all(lvgl_dir=lvgl, out_dir=args.out_dir.resolve())
+    return capture_all(lvgl_dir=lvgl, out_dir=args.out_dir.resolve(), skip_dials=args.skip_dials)
 
 
 if __name__ == "__main__":

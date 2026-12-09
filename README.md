@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-f0c53c?style=for-the-badge" alt="Release v1.1.0"></a>
+  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/verify.yml?branch=main&label=CI%20verify&style=for-the-badge" alt="CI Verify Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/hardware-M5Stack%20StopWatch%20(ESP32--S3)-0f1b2e?style=for-the-badge" alt="M5Stack StopWatch ESP32-S3">
   <img src="https://img.shields.io/badge/UI-LVGL%209.6%20%2B%20M5GFX-137f8e?style=for-the-badge" alt="LVGL 9.6 and M5GFX">
@@ -84,17 +85,28 @@ python -B -m unittest discover -s "03. Testing/host"
 python tools/check_owner_card.py
 node --test "03. Testing/companion/companion.test.cjs"
 
-# Regenerate hero banner & 6-shot visual QA gallery
+# Regenerate hero banner, 1280x640 OpenGraph preview & 6-shot visual QA gallery
 python tools/render_branding.py
+python tools/render_branding.py --social-preview .tmp/social-preview.png
 python tools/qa_capture.py
+
+# Sync GitHub description, topics, homepage & merge hygiene from tools/branding.json
+python tools/project.py sync-github --dry-run
 
 # Native tests & ESP32-S3 firmware builds (requires PlatformIO Core + host g++ / SDL2)
 python tools/project.py verify --native-only
 python tools/project.py verify
 python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
+
+# Hardware COM diagnostics & release .bin + SHA256SUMS packaging
+python tools/bench_hw.py --port COM3
+python tools/release_package.py --version v1.1.0 --all
 ```
 
-See [USER_MANUAL.md](04.%20Documentation/USER_MANUAL.md) for the full owner & developer guide, [DEVELOPMENT.md](04.%20Documentation/DEVELOPMENT.md) for C152 bring-up/flashing, and [TESTING.md](03.%20Testing/TESTING.md) for hardware evidence rules.
+> [!TIP]
+> Open the live hosted [Owner Hub (GitHub Pages)](https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/) over HTTPS for Web Serial setup (`quick-reference.html` &amp; `companion/index.html`) without cloning, and read [HARDWARE-PLAYBOOK.md](04.%20Documentation/HARDWARE-PLAYBOOK.md) for proven `49.3 FPS` LVGL 9.6, `ES8311` audio, `80/240 MHz` power, and NVS Safe Mode patterns harvested from Casio, Bear Watch, and AMP Watch.
+
+See [USER_MANUAL.md](04.%20Documentation/USER_MANUAL.md) for the full owner &amp; developer guide, [DEVELOPMENT.md](04.%20Documentation/DEVELOPMENT.md) for C152 bring-up/flashing, and [TESTING.md](03.%20Testing/TESTING.md) for hardware evidence rules.
 
 ---
 
@@ -128,7 +140,7 @@ Public **M5Stack StopWatch (`m5stack-stopwatch-*`)** repositories showcasing thi
   <tr>
     <td width="440" align="center" valign="middle">
       <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">
-        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/qa_screenshots/01_amp_live.png" alt="AMP Watch Live Dial Preview" width="150">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/04.%20Documentation/header-banner.png" alt="AMP Watch Web Radio Banner" width="420">
       </a>
     </td>
     <td valign="middle">
@@ -167,17 +179,36 @@ Existing pre-boilerplate projects can record a starting baseline with `python to
 <details>
 <summary><strong>1. Architecture, Lifecycle Stages (00–05) &amp; Multi-Harness Governance</strong></summary>
 
+```mermaid
+flowchart LR
+  Core["Portable C++ Core<br/>(stopwatch.cpp)"] --> Adapter["C152 Board Adapter<br/>(M5IOE1 / CO5300 / M5PM1)"]
+  Core --> Native["Native Tests &amp; SDL2 Replay<br/>(468×468 Round RGBA)"]
+  Adapter --> Modules["Optional Modules<br/>(LVGL 9.6 · Power · Setup · AP)"]
+  Modules --> Hub["Owner Hub &amp; Companion<br/>(quick-reference.html · companion/)"]
+  Native --> CI["GitHub Actions<br/>(verify · release.yml · pages.yml)"]
+```
+
 | Layer | Files | Purpose |
 | :--- | :--- | :--- |
 | **Lifecycle (`00`–`05`)** | [`project-status.json`](project-status.json), [`REQUIREMENTS.md`](00.%20Requirements/REQUIREMENTS.md), [`PLAN.md`](01.%20Planning/PLAN.md), [`02. Implementation/`](02.%20Implementation/README.md), [`TESTING.md`](03.%20Testing/TESTING.md), [`DEVELOPMENT.md`](04.%20Documentation/DEVELOPMENT.md), [`RELEASE.md`](05.%20Go-Live/RELEASE.md) | Stage tracking, stable requirement IDs, architecture boundaries, evidence &amp; bug log, release checklist |
 | **Multi-Harness Governance** | [`AGENTS.md`](AGENTS.md), [`STRUCTURE-POLICY.md`](04.%20Documentation/STRUCTURE-POLICY.md), [`CLAUDE.md`](CLAUDE.md), [`GEMINI.md`](GEMINI.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Single canonical rulebook + thin harness pointers + root-tidiness allowlist (`AP1–AP6`) |
-| **Branding, QA &amp; Upgrades** | [`tools/project.py`](tools/project.py), [`render_branding.py`](tools/render_branding.py), [`qa_capture.py`](tools/qa_capture.py), [`boilerplate_upgrade.py`](tools/boilerplate_upgrade.py), [`boilerplate-manifest.json`](tools/boilerplate-manifest.json), [`security_audit.py`](tools/security_audit.py) | `init`/`new` scaffolding, `2240×720` banner rendering, 6-shot QA, 3-way boilerplate upgrades, secret/path audit |
-| **Firmware Core &amp; Adapters** | [`02. Implementation/firmware/`](02.%20Implementation/firmware/), [`platformio.ini`](platformio.ini) | Portable C++ stopwatch core isolated from ESP32-S3 C152 `M5IOE1`/`CO5300`/`M5PM1` hardware adapters |
-| **Owner Card &amp; Companion** | [`quick-reference.html`](quick-reference.html), [`companion/index.html`](companion/index.html) | Printable single-page quick reference + offline Web Serial &amp; SoftAP (`192.168.4.1`) setup companion |
+| **Branding, QA &amp; Tooling** | [`tools/project.py`](tools/project.py), [`render_branding.py`](tools/render_branding.py), [`qa_capture.py`](tools/qa_capture.py), [`bench_hw.py`](tools/bench_hw.py), [`release_package.py`](tools/release_package.py), [`boilerplate_upgrade.py`](tools/boilerplate_upgrade.py), [`security_audit.py`](tools/security_audit.py) | `init`/`new`/`sync-github`, `2240×720` banner + social preview, 6-shot QA, COM bench, `.bin` packaging, 3-way upgrades |
+| **Firmware &amp; Playbook** | [`02. Implementation/firmware/`](02.%20Implementation/firmware/), [`platformio.ini`](platformio.ini), [`HARDWARE-PLAYBOOK.md`](04.%20Documentation/HARDWARE-PLAYBOOK.md) | Portable C++ stopwatch core isolated from `M5IOE1`/`CO5300`/`M5PM1` hardware adapters + harvested C152 optimizations |
+| **Owner Card &amp; Companion** | [`quick-reference.html`](quick-reference.html), [`companion/index.html`](companion/index.html) | Casio-grade printable owner card + offline Web Serial &amp; SoftAP (`192.168.4.1`) setup companion |
+
+#### Build Your Next Feature (Quick Router)
+
+| Feature Goal | Synced Skill | Playbook &amp; Reference Implementations |
+| :--- | :--- | :--- |
+| **Circular `468×468` LVGL UI &amp; `~49 FPS` Partial Redraws** | [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) | [Playbook §2](04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) |
+| **Power Telemetry, `80/240 MHz` Scaling &amp; USB-Safe Sleep** | [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) | [Playbook §3](04.%20Documentation/HARDWARE-PLAYBOOK.md#3-cpu-scaling-zero-lag-input--usb-safe-sleep) · [M5StopWatch-PowerDemo](https://github.com/m5stack/M5StopWatch-PowerDemo) |
+| **`BMI270` IMU Gestures, `M5IOE1` Haptics &amp; `ES8311` Audio** | [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) | [Playbook §4](04.%20Documentation/HARDWARE-PLAYBOOK.md#4-radios-audio-es8311--usb-serial-invariants) · [radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) · [M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) |
+| **NVS Persistence, Secret Safety &amp; 3-Strike Safe Mode** | [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md) | [Playbook §5](04.%20Documentation/HARDWARE-PLAYBOOK.md#5-storage-crash-guard--hardware-bench-workflow) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) |
+| **Owner Card, SVG Screen Map &amp; Web Serial/SoftAP Hub** | [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) | [`quick-reference.html`](quick-reference.html) · [`companion/index.html`](companion/index.html) |
 
 #### Synced Agent Skills (`.agents/skills/` ↔ `.github/skills/`)
 
-See [04. Documentation/SKILLS.md](04.%20Documentation/SKILLS.md): [`stopwatch-project`](.agents/skills/stopwatch-project/SKILL.md) · [`maintain-project-docs`](.agents/skills/maintain-project-docs/SKILL.md) · [`boilerplate-upgrade`](.agents/skills/boilerplate-upgrade/SKILL.md) · [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) · [`stopwatch-device-bringup`](.agents/skills/stopwatch-device-bringup/SKILL.md) · [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md).
+See [04. Documentation/SKILLS.md](04.%20Documentation/SKILLS.md): [`stopwatch-project`](.agents/skills/stopwatch-project/SKILL.md) · [`maintain-project-docs`](.agents/skills/maintain-project-docs/SKILL.md) · [`boilerplate-upgrade`](.agents/skills/boilerplate-upgrade/SKILL.md) · [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) · [`stopwatch-device-bringup`](.agents/skills/stopwatch-device-bringup/SKILL.md) · [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) · [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) · [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) · [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md).
 
 </details>
 
