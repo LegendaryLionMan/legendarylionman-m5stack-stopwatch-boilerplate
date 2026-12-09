@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-f0c53c?style=for-the-badge" alt="Release v1.1.0"></a>
+  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/release-v1.2.0-f0c53c?style=for-the-badge" alt="Release v1.2.0"></a>
   <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/verify.yml?branch=main&label=CI%20verify&style=for-the-badge" alt="CI Verify Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/hardware-M5Stack%20StopWatch%20(ESP32--S3)-0f1b2e?style=for-the-badge" alt="M5Stack StopWatch ESP32-S3">
@@ -100,7 +100,7 @@ python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
 
 # Hardware COM diagnostics & release .bin + SHA256SUMS packaging
 python tools/bench_hw.py --port COM3
-python tools/release_package.py --version v1.1.0 --all
+python tools/release_package.py --version v1.2.0 --all
 ```
 
 > [!TIP]
@@ -261,7 +261,7 @@ Use the **official M5Stack repositories** below as primary technical references 
 
 This boilerplate follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) via Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases).
 
-- Current release: **[`v1.1.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.1.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
+- Current release: **[`v1.2.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.2.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
 
 ## License
 

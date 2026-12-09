@@ -4,6 +4,24 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.2.0] - 2026-12-09
+
+### Added
+- **GitHub Discoverability & Release Automation (`TPL-010`)**: Added `github` metadata (`description`, `topics`, `homepage`) in `tools/branding.json`, `python tools/project.py sync-github` (stripping boilerplate-only topics during `init`/`new`), `1280×640` OpenGraph preview generation (`tools/render_branding.py --social-preview`), `.github/release.yml`, `.github/dependabot.yml`, `.github/workflows/release.yml` (automated `v*` firmware binary builds + `SHA256SUMS.txt`), and `.github/workflows/pages.yml` (HTTPS GitHub Pages Owner Hub).
+- **Harvested C152 Hardware Playbook & Reusable Bench/Release Tools**: Added `04. Documentation/HARDWARE-PLAYBOOK.md`, generalized `tools/bench_hw.py` (COM serial diagnostics + `esptool watchdog_reset` recovery + A/B `BENCH` comparison), and `tools/release_package.py` (merged flashable `.bin` packager for all 5 ESP32-S3 targets).
+- **Three New Synced C152 Skills**: Added `stopwatch-ui-layout`, `stopwatch-sensors-audio`, and `stopwatch-storage-safemode` identically under `.agents/skills/` and `.github/skills/` (9 total skills).
+- **Automated Markdown Link & Topic Validation**: Extended `03. Testing/host/test_hygiene.py` and `test_boilerplate_upgrade.py` to verify every internal Markdown file link and `#anchor` heading slug plus `branding.json` `github.topics`.
+
+### Changed
+- **Casio-Grade `quick-reference.html`**: Upgraded the offline owner card with a dark midnight hero header, annotated inline SVG `468×468` dial diagram, single-page `@media print`, and refreshed `qa_screenshots/04_quick_reference.png` via `python tools/qa_capture.py --skip-dials` (preserving authentic CI LVGL `01..03` dial captures).
+- **Expanded Showcase & Public Ecosystem Directory**: Updated `README.md` and `04. Documentation/PROJECTS.md` to showcase all 3 public `m5stack-stopwatch-*` repos (`casio`, `bearwatch`, and `radiowatch` with its new `04. Documentation/header-banner.png`), expanded `04. Documentation/M5STACK-ECOSYSTEM.md` with official M5Stack technical references and feature-grouped public repositories, and added a live CI badge, Mermaid architecture diagram, and "Build Your Next Feature" router table to `README.md`.
+- Fixed a stale heading anchor in `stopwatch-power-telemetry` and updated `stopwatch-quick-reference`, `maintain-project-docs`, `SKILLS.md`, and `AGENTS.md`.
+
+### Upgrade notes for derived projects
+- Run `python tools/project.py upgrade --plan` and `python tools/project.py upgrade --apply` on a clean branch to pull `.github/release.yml`, `.github/dependabot.yml`, `.github/workflows/release.yml` & `pages.yml`, `tools/bench_hw.py`, `tools/release_package.py`, `04. Documentation/HARDWARE-PLAYBOOK.md`, the 3 new synced skills, and the automated Markdown anchor/topic hygiene checks.
+- Optionally copy the `"github"` block into your project's `tools/branding.json` (using base StopWatch topics, omitting boilerplate-only tags) and run `python tools/project.py sync-github`.
+- Review `quick-reference.html` if you want the Casio-style dark hero + annotated SVG dial template; then run `python tools/project.py check`, `python tools/check_owner_card.py`, and `python -B -m unittest discover -s "03. Testing/host"`.
+
 ## [v1.1.0] - 2026-12-09
 
 ### Added
