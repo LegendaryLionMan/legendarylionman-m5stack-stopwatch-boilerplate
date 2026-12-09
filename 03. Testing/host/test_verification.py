@@ -31,6 +31,7 @@ class VerificationTests(unittest.TestCase):
         ):
             project.verify(False, {"setup", "setup-ap"})
 
+        self.assertIn([sys.executable, "tools/security_audit.py"], commands)
         self.assertIn(["node", "--test", "03. Testing/companion/companion.test.cjs"], commands)
         for target in ("m5stack-stopwatch", "m5stack-stopwatch-setup", "m5stack-stopwatch-setup-ap"):
             self.assertIn(["pio", "run", "-e", target], commands)

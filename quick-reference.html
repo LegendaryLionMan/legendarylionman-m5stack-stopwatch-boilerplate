@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f5f2">
   <title>M5Stack StopWatch Quick Reference</title>
   <style>
     :root {
@@ -16,6 +18,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       background: var(--paper);
       color: var(--ink);
       font: 1rem/1.55 system-ui, sans-serif;
@@ -30,6 +33,7 @@
     h1 { margin: .25rem 0 .75rem; font-size: clamp(2rem, 6vw, 3.35rem); line-height: 1.05; }
     h2 { font-size: 1.22rem; margin: 0 0 .65rem; }
     button {
+      min-height: 2.75rem;
       padding: .5rem .85rem;
       border: 1px solid var(--accent);
       border-radius: .35rem;
@@ -40,6 +44,7 @@
       font-weight: 650;
     }
     button:hover { background: #dcebe5; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
     figure { margin: 0; text-align: center; align-self: center; }
     .dial {
@@ -71,6 +76,7 @@
       main { margin-block: 1.3rem; }
       .overview { grid-template-columns: 1fr; }
     }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     @media print {
       :root { --paper: white; --ink: black; --secondary: #252525; --accent: #1b3a35; }
       main { width: auto; margin: 0; }

@@ -1,6 +1,6 @@
 # StopWatch project review
 
-Snapshot from the six sibling directories under `C:\dev` on 2026-12-03. Project maturity and verification below reflect the evidence in those checkouts. The template’s verification is recorded in its own test matrix.
+Snapshot from the six sibling local checkouts on 2026-12-03. Project maturity and verification below reflect the evidence in those checkouts. The template’s verification is recorded in its own test matrix.
 
 | Checkout | What exists | Reuse for the starter or a later module |
 |---|---|---|
