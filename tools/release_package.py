@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -23,6 +24,22 @@ def _pio_packages_dir() -> Path:
     env_core = os.environ.get("PLATFORMIO_CORE_DIR", "").strip()
     if env_core:
         return Path(env_core) / "packages"
+    pio = shutil.which("pio") or shutil.which("platformio")
+    if pio:
+        try:
+            proc = subprocess.run(
+                [pio, "system", "info", "--json-output"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                core_dir = json.loads(proc.stdout).get("core_dir", {}).get("value", "")
+                if core_dir:
+                    return Path(core_dir) / "packages"
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
     return Path.home() / ".platformio" / "packages"
 
 
@@ -96,15 +113,18 @@ def package_release(
         raise RuntimeError("Install PlatformIO Core (pio) before packaging firmware releases.")
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    build_base = Path(os.environ.get("PLATFORMIO_BUILD_DIR", ROOT / ".pio" / "build"))
+    if build:
+        for env in envs:
+            subprocess.run([pio, "run", "-e", env], cwd=ROOT, check=True)
+
+    # Resolve PlatformIO tool packages after `pio run` has populated them.
     esptool_py = find_esptool_py()
     esptool_py_exe = find_esptool_python()
     boot_app0 = find_boot_app0()
-    build_base = Path(os.environ.get("PLATFORMIO_BUILD_DIR", ROOT / ".pio" / "build"))
 
     outputs: list[Path] = []
     for env in envs:
-        if build:
-            subprocess.run([pio, "run", "-e", env], cwd=ROOT, check=True)
         build_dir = build_base / env
         bootloader = build_dir / "bootloader.bin"
         partitions = build_dir / "partitions.bin"
