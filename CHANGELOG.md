@@ -4,7 +4,7 @@ All notable changes to **M5Stack StopWatch Template** are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.0.1] - 2026-12-09
 
 ### Added
 - **Round Circular LVGL Test Printscreens**: Upgraded `tools/lvgl_replay.py` to emit `468×468` 8-bit RGBA PNGs (`color_type = 6`) with a smooth 1 px anti-aliased circular cutout and transparent corners (`--shape round` default, `--shape square` optional), plus `--capture-dir` on `tools/project.py verify`.

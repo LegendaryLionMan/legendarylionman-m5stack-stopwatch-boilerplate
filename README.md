@@ -48,6 +48,10 @@ Read [AGENTS.md](AGENTS.md), [STRUCTURE-POLICY.md](04.%20Documentation/STRUCTURE
 
 When work changes stages, update the current focus with `python tools/project.py set-stage 01 "Plan the first user flow and its checks"`.
 
+## Versioning
+
+Current template release: [`v1.0.1`](https://github.com/LegendaryLionMan/m5stack-stopwatch-template/releases/tag/v1.0.1) — see [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 Default template license is [MIT](LICENSE). When creating a new project that uses a different license or third-party notices, state the chosen license explicitly and replace `LICENSE` before distribution.
