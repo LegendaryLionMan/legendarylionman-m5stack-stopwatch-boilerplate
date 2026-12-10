@@ -30,6 +30,15 @@ Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG
 
 When adding hardware features, add acceptance cases that exercise their actual peripherals and conditions. Examples include unplugged sleep and wake, a real phone for BLE, Wi-Fi reconnect, recording on the device, and installing over earlier saves.
 
+## Home Hardware Testing Checklist (Physical C152)
+
+> **Remote session probe (`2026-12-10`)**: `Win32_SerialPort` / `Get-PnpDevice` detected **no** Espressif USB-Serial/JTAG (`VID_303A`) COM port on this host while away from the desk (watch likely powered off, in deep battery sleep, or on a charge-only cable). Run this full hardware pass when back at home:
+
+1. **USB Enumeration & Recovery**: Connect with a known USB-C *data* cable. If no COM port appears, hold the power button ~2 s until the internal green LED turns on, release, and re-check Device Manager / `pio device list` (or run `python tools/bench_hw.py --port COMx` for automatic `esptool watchdog_reset`).
+2. **Cold Boot & Panel Bring-Up (`SW-005`)**: Flash `m5stack-stopwatch-lvgl` (or active target) and record serial output (`M5IOE1` `0x4F`, `468×468` geometry, `~8 MB` OPI PSRAM, and `StopWatch ready`), plus physical screen inspection and button `A`/`B` + touch response (`BUG-002`).
+3. **Power, Sleep & USB Companion (`MOD-002`, `MOD-003`)**: Verify live battery %, battery mV, USB VBUS mV (~5000 mV attached vs `0`/absent on battery), unplugged battery light-sleep wake via `BtnA`/`BtnB`, and live Web Serial companion + SoftAP (`192.168.4.1`) setup, timeout, and session-key expiry (`BUG-003`, `BUG-004`, `BUG-005`).
+4. **Hardware Lock Discipline**: While flashing or benchmarking across repos, claim the shared USB lock (`python tools/project.py lock --hardware --owner "<agent>" --note "home C152 test"`) and release with `unlock --hardware`.
+
 ## Initial template evidence
 
 | Date | Scope | Result |

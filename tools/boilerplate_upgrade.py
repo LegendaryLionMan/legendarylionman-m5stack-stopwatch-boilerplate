@@ -666,6 +666,7 @@ def collect_fleet_status(
             "main_protected": _gh_endpoint_ok(f"repos/{slug}/branches/main/protection"),
             "discussions": bool(entry.get("hasDiscussionsEnabled")),
             "pages": _gh_endpoint_ok(f"repos/{slug}/pages"),
+            "in_work": _gh_in_work_issues(slug),
         })
 
     return {
@@ -674,14 +675,37 @@ def collect_fleet_status(
     }
 
 
+def _gh_in_work_issues(repo_slug: str) -> list[str]:
+    try:
+        issues = _gh_json([
+            "issue",
+            "list",
+            "--repo",
+            repo_slug,
+            "--label",
+            "in-work",
+            "--state",
+            "open",
+            "--limit",
+            "5",
+            "--json",
+            "number,title",
+        ])
+        if isinstance(issues, list):
+            return [f"#{i['number']}: {str(i.get('title', '')).strip()}" for i in issues if "number" in i]
+    except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
+        pass
+    return []
+
+
 def format_fleet_markdown(report: dict[str, Any]) -> str:
     """Format a collect_fleet_status() report as a readable Markdown table."""
     latest = report.get("latest_boilerplate_version") or "unknown"
     lines = [
         f"Boilerplate latest release: `v{latest}`",
         "",
-        "| Repository | App Release | Boilerplate | Status vs Latest | `main` Protected | Discussions | Pages | Notes |",
-        "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |",
+        "| Repository | App Release | Boilerplate | Status vs Latest | `main` Protected | Discussions | Pages | In Work | Notes |",
+        "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |",
     ]
     for row in report.get("repos") or []:
         notes = []
@@ -693,10 +717,12 @@ def format_fleet_markdown(report: dict[str, Any]) -> str:
             notes.append("pre-boilerplate")
         note_str = "; ".join(notes) or "-"
         bp_cell = f"`v{row['boilerplate_version']}` (`{row['boilerplate_revision']}`)" if row["boilerplate_version"] != "-" else "`-`"
+        in_work_list = row.get("in_work") or []
+        in_work_cell = "; ".join(in_work_list) if in_work_list else "No"
         lines.append(
             f"| `{row['name']}` | `{row['app_release']}` | {bp_cell} | **{row['status']}** | "
             f"{'Yes' if row['main_protected'] else 'No'} | "
             f"{'Yes' if row['discussions'] else 'No'} | "
-            f"{'Yes' if row['pages'] else 'No'} | {note_str} |"
+            f"{'Yes' if row['pages'] else 'No'} | {in_work_cell} | {note_str} |"
         )
     return "\n".join(lines)

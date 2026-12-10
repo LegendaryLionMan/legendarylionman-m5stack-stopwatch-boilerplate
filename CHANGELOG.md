@@ -4,6 +4,21 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.4.0] - 2026-12-10
+
+### Added
+- **Bidirectional Sibling Learnings (`boilerplate-contribute`)**: Added synced `boilerplate-contribute` skill (`.agents/skills/` ↔ `.github/skills/`, 10 total skills) and `.github/ISSUE_TEMPLATE/boilerplate_learning.md` so derived apps can promote reusable C152 hardware findings, LVGL/QA techniques, and tooling fixes safely back upstream via PR or issue.
+- **Multi-LLM "In Work" Blocker (`project.py lock` / `unlock`)**: Added expiring local repo (`.tmp/llm.lock.json`), shared C152 USB hardware (`~/.stopwatch-hw.lock.json`), and optional GitHub `in-work` issue locks surfaced in `project.py status`, `doctor`, and `fleet --markdown`.
+- **Zero-Fork Legacy Layout Options**: Extended `tools/project.py check` and `03. Testing/host/test_hygiene.py` to support optional `project-status.json` `companion_index` (`null` or custom path), `header_banner`, `qa_gallery_mode` (`full` / `dials-only` / `none`), `extra_allowed_root_dirs`, and `extra_allowed_root_files` so legacy-layout siblings stay 100% `managed`.
+- **Home Hardware Testing Checklist**: Added a structured physical C152 bring-up, power/VBUS, Web Serial/SoftAP, and hardware-lock retest checklist to `03. Testing/TESTING.md`.
+
+### Changed
+- **Harvested `pixelpocketcolor v2.2.0` Improvements**: Added GitHub Linguist `.gitattributes` rules (`lv_conf.h`, mirrored skills, generated companion headers, C++ `*.h`), added `if: ${{ !github.event.repository.private }}` guard to `.github/workflows/pages.yml`, documented fixed-pool `ui_fx` + `--ux-tour` + circular menu text-fit cascade in `HARDWARE-PLAYBOOK.md` & `stopwatch-ui-layout`, and updated `README.md` + `PROJECTS.md` with `PIXELPOCKET COLOUR`'s `v2.2.0` `header-banner.png`.
+
+### Upgrade notes for derived projects
+- Run `python tools/project.py upgrade --plan` and `upgrade --apply` on a branch to pull `boilerplate-contribute`, `lock`/`unlock`, `.gitattributes` Linguist rules, `pages.yml` private guard, and zero-fork legacy-layout hooks.
+- Legacy-layout apps (`casio`, `bearwatch`, `ampwatch`) can declare `companion_index`, `header_banner`, `qa_gallery_mode`, and `extra_allowed_root_*` directly in `project-status.json` instead of forking `tools/project.py` or `test_hygiene.py`.
+
 ## [v1.3.0] - 2026-12-10
 
 ### Added

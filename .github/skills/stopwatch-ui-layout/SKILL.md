@@ -15,6 +15,6 @@ Follow [Playbook Section 2](../../../04.%20Documentation/HARDWARE-PLAYBOOK.md#2-
    - Allocate `468 × 48` dual `RGB565` draw buffers (`44,928 B` each via `lv_draw_buf_width_to_stride()`) in OPI PSRAM (`MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT`).
    - Keep M5GFX's default `auto_display = true` (disabling it forces `Panel_AMOLED_Framebuffer` to QSPI-flush the bounding-box union of disjoint dirty rects).
    - Place hot LVGL hooks (`lv_tick_inc`, `lv_timer_handler`, `lv_display_flush_ready`) in `IRAM_ATTR` and apply selective `-O2` on software rasterizers.
-3. **Zero-Waste Partial Redraws & Burn-In-Safe AOD**:
+3. **Zero-Waste Partial Redraws, Fixed-Pool FX & Burn-In-Safe AOD**:
    - Pre-bake static bezels, curved rim arcs, and digit sprite banks in PSRAM at boot (`create()`), gate unchanged frames so idle frames emit `0` label/style flushes, and invalidate only changed areas on **even `CO5300` coordinates**.
-   - Use pure `#000000` backgrounds with subtle 1-minute pixel drift for dimmed Always-On Display (AOD) so AMOLED pixels stay off and avoid burn-in.
+   - Keep animations/bursts in fixed-size pools driven by deterministic tick deltas (`--ux-tour` replayable), cascade tight circular menu labels (`small font -> shrink -> ellipsis`), and use pure `#000000` backgrounds with subtle 1-minute pixel drift for dimmed Always-On Display (AOD).
