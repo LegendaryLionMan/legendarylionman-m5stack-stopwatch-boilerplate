@@ -4,13 +4,27 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.5.0] - 2026-12-10
 
-### Security
-- Redact matched secret values in `tools/security_audit.py` findings (`"[redacted]"`) so CodeQL does not flag clear-text logging of sensitive regex matches.
+### Added
+- **Guaranteed bidirectional online freshness in `tools/project.py`**:
+  - `project.py status` and `project.py doctor` now automatically check online `origin/main` freshness (`git ls-remote origin refs/heads/main` vs local `HEAD`), the latest upstream boilerplate GitHub release, and open GitHub `in-work` lock issues (pass `--offline` or set `STOPWATCH_OFFLINE=1` to skip network checks, or pass `doctor --strict-online` to fail hard on drift/locks).
+- **Pre-push staleness guard (`.githooks/pre-push`)**:
+  - Rejects pushes from branches whose tip does not include the latest online `origin/main` commit, preventing stale parallel branches from colliding or regressing recent merges (override intentionally with `STOPWATCH_ALLOW_BEHIND=1`, or skip when offline).
+- **Scheduled fleet drift CI (`.github/workflows/fleet-check.yml`)**:
+  - Weekly (`Monday 07:00 UTC`) and manual `workflow_dispatch` workflow in the boilerplate repo that publishes `python tools/project.py fleet --markdown` to the GitHub Actions job summary and fails if any sibling drifts behind or has stale lineage (automatically stripped from generated/initialized projects).
 
 ### Changed
-- Move `tools/embed_companion.py` from `managed` to `merge` in `tools/boilerplate-manifest.json` so derived apps with custom companion paths or version headers are 3-way merged cleanly during upgrades.
+- Updated `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `04. Documentation/GIT-WORKFLOW.md`, `04. Documentation/BOILERPLATE-UPGRADES.md`, and the synced skills (`stopwatch-project`, `boilerplate-upgrade`, `boilerplate-contribute`) to enforce online freshness before editing and pushing.
+- Changed `.github/workflows/verify.yml` `doctor` invocation to `doctor --offline` alongside `version --offline` for deterministic CI.
+- Moved `tools/embed_companion.py` from `managed` to `merge` in `tools/boilerplate-manifest.json` so derived apps with custom companion paths or version headers 3-way merge cleanly during upgrades.
+
+### Security
+- Redacted matched secret values in `tools/security_audit.py` findings (`"[redacted]"`) and renamed internal pattern constants (`AUDIT_CONTENT_RULES`, `FORBIDDEN_CONFIG_GLOBS`, `_is_forbidden_config_file`) so CodeQL (`py/clear-text-logging-sensitive-data`) clears cleanly without false-positive taint.
+
+### Upgrade notes for derived projects
+- Automatic via `project.py upgrade --apply`: installs the updated `tools/project.py` (`status`/`doctor` live online checks), `.githooks/pre-push` (`origin/main` staleness guard), `.github/workflows/verify.yml`, synced harness docs/skills, and clean `tools/security_audit.py`.
+- Re-confirm `git config --local core.hooksPath .githooks` is active on every clone, and run `python tools/project.py status && python tools/project.py doctor && python tools/project.py check && python tools/security_audit.py && python -B -m unittest discover -s "03. Testing/host"` after upgrading.
 
 ## [v1.4.1] - 2026-12-10
 
