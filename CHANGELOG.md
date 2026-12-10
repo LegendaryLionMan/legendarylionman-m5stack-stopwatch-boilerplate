@@ -4,6 +4,22 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Zero-Fork Derived Project Support in `tools/project.py`**: Added optional `project-status.json` `verification` command lists (`host`/`build` scopes), custom `quick_reference` card paths, recursive `check_skills_parity()` checks across skill subdirectories, and prefix-based round RGBA matching (`01_*.png`–`03_*.png`) in `03. Testing/host/test_hygiene.py`.
+- **`dial_image` Banner Rendering**: Added optional `"dial_image"` support in `tools/render_branding.py` (`tools/branding.json`) to embed an authentic `468×468` PNG inside the hero banner and `1280×640` social preview bezel.
+- **Fleet Checker, Branch Protection & Version Bump CLI**: Added `python tools/project.py fleet [--markdown | --json]`, `python tools/project.py sync-github --protect-main`, `python tools/project.py bump <X.Y.Z>`, and automatic legacy `m5stack-stopwatch-template` repo normalization in `tools/boilerplate_upgrade.py`.
+- **PIXELPOCKET COLOUR Showcase & Harvested Patterns**: Added `m5stack-stopwatch-pixelpocketcolor` to `README.md`, `04. Documentation/PROJECTS.md`, `04. Documentation/M5STACK-ECOSYSTEM.md`, `HARDWARE-PLAYBOOK.md`, and synced skills (dual-slot CRC-32 NVS, 24-entry `LogRing`, `#000000` 1-minute pixel-drift AOD, and `BMI270` step/shake care).
+
+### Changed
+- **Upgraded CI, Pages & Dependabot**: Moved `.github/workflows/verify.yml` to `merge` in `tools/boilerplate-manifest.json`, dynamically themed `.github/workflows/pages.yml` from `tools/branding.json`, bumped `playwright-core` to `1.65.2` and Pages actions to `@v5`/`@v6`, grouped `github-actions` Dependabot updates, and updated `radiowatch` references to `m5stack-stopwatch-ampwatch`.
+
+### Upgrade notes for derived projects
+- You no longer need to fork `tools/project.py`, `tools/render_branding.py`, or `03. Testing/host/test_hygiene.py` to support custom `verification` commands, `"dial_image"` banners, custom `01..03` dial filenames, or `quick_reference` paths — declare them in `project-status.json` / `tools/branding.json`.
+- Note `.github/workflows/verify.yml` is now classified as `merge` in `tools/boilerplate-manifest.json`, while `.github/workflows/pages.yml` and `release.yml` remain `managed`.
+- Run `python tools/project.py doctor`, `python tools/project.py check`, and `python -B -m unittest discover -s "03. Testing/host"` after upgrading, and optionally protect `main` with `python tools/project.py sync-github --protect-main`.
+
 ## [v1.2.0] - 2026-12-09
 
 ### Added

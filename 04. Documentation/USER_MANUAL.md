@@ -39,16 +39,17 @@ Pass `--skip-banner` to `init` or `new` if you intentionally want to re-render `
 
 Every StopWatch repository opens its `README.md` with `04. Documentation/header-banner.png` (`2240×720`, `1120×360 @ 2x`) and includes a 6-shot `qa_screenshots/` gallery.
 
-1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, version, dial readout, and `github` metadata (`description`, `topics`, `homepage`).
-2. Re-render the hero banner (or generate a `1280×640` GitHub OpenGraph social preview under `.tmp/`):
+1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, version, dial readout (or optional `"dial_image": "qa_screenshots/01_..."` to embed a real `468×468` render), and `github` metadata (`description`, `topics`, `homepage`).
+2. Re-render the hero banner (or generate a `1280×640` GitHub OpenGraph social preview under `.tmp/`), or run `python tools/project.py bump X.Y.Z` to sync version numbers across `branding.json`, `README.md`, and `header-banner.png` together:
    ```powershell
    python tools/render_branding.py
    python tools/render_branding.py --social-preview .tmp/social-preview.png
+   python tools/project.py bump 1.3.0
    ```
-3. Sync your repository's GitHub **About** description, topics, homepage, and merge hygiene (`--delete-branch-on-merge`) cleanly via `gh`:
+3. Sync your repository's GitHub **About** description, topics, homepage, merge hygiene (`--delete-branch-on-merge`), and solo-owner `main` branch protection (`--protect-main`) cleanly via `gh`:
    ```powershell
-   python tools/project.py sync-github --dry-run
-   python tools/project.py sync-github
+   python tools/project.py sync-github --dry-run --protect-main
+   python tools/project.py sync-github --protect-main
    ```
 4. Capture or refresh the 6 visual QA screenshots (`01_watch_idle.png`–`03_watch_paused.png` round `468×468` RGBA with transparent corners, `04_quick_reference.png`, `05_companion_mobile.png`, `06_companion_desktop.png`):
    ```powershell
@@ -108,9 +109,14 @@ python tools/project.py upgrade --check
 # Preview classified file changes (managed / merge / project_owned)
 python tools/project.py upgrade --plan
 
+# Audit every public m5stack-stopwatch-* sibling repo in your GitHub account
+python tools/project.py fleet --markdown
+
 # Apply managed + merge updates on a fresh branch using 3-way merge
 python tools/project.py upgrade --apply
 ```
+
+Derived projects that replace the starter firmware can define `"verification": [...]` and optional `"quick_reference": "path/to/card.html"` in `project-status.json` so `tools/project.py check` and `verify` work directly without forking `tools/project.py`.
 
 See [BOILERPLATE-UPGRADES.md](BOILERPLATE-UPGRADES.md) for the full contract and [PROJECTS.md](PROJECTS.md) for the public project registry.
 

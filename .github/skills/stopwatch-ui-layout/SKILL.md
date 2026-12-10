@@ -16,5 +16,5 @@ Follow [Playbook Section 2](../../../04.%20Documentation/HARDWARE-PLAYBOOK.md#2-
    - Keep M5GFX's default `auto_display = true` (disabling it forces `Panel_AMOLED_Framebuffer` to QSPI-flush the bounding-box union of disjoint dirty rects).
    - Place hot LVGL hooks (`lv_tick_inc`, `lv_timer_handler`, `lv_display_flush_ready`) in `IRAM_ATTR` and apply selective `-O2` on software rasterizers.
 3. **Zero-Waste Partial Redraws & Burn-In-Safe AOD**:
-   - Pre-bake static bezels and digit sprite banks in PSRAM at boot (`create()`), gate unchanged frames so idle frames emit `0` label/style flushes, and invalidate only changed areas on **even `CO5300` coordinates**.
-   - Use pure `#000000` backgrounds for dimmed Always-On Display (AOD) so AMOLED pixels stay off.
+   - Pre-bake static bezels, curved rim arcs, and digit sprite banks in PSRAM at boot (`create()`), gate unchanged frames so idle frames emit `0` label/style flushes, and invalidate only changed areas on **even `CO5300` coordinates**.
+   - Use pure `#000000` backgrounds with subtle 1-minute pixel drift for dimmed Always-On Display (AOD) so AMOLED pixels stay off and avoid burn-in.

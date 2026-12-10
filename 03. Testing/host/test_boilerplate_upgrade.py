@@ -5,10 +5,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import boilerplate_upgrade
 import project
+import render_branding
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -38,6 +40,9 @@ class BoilerplateUpgradeTests(unittest.TestCase):
         self.assertEqual(boilerplate_upgrade.classify_path("tools/project.py", manifest), "managed")
         self.assertEqual(boilerplate_upgrade.classify_path("03. Testing/host/test_hygiene.py", manifest), "managed")
         self.assertEqual(boilerplate_upgrade.classify_path(".agents/skills/boilerplate-upgrade/SKILL.md", manifest), "managed")
+        self.assertEqual(boilerplate_upgrade.classify_path(".github/workflows/pages.yml", manifest), "managed")
+        self.assertEqual(boilerplate_upgrade.classify_path(".github/workflows/release.yml", manifest), "managed")
+        self.assertEqual(boilerplate_upgrade.classify_path(".github/workflows/verify.yml", manifest), "merge")
         self.assertEqual(boilerplate_upgrade.classify_path("README.md", manifest), "merge")
         self.assertEqual(boilerplate_upgrade.classify_path("companion/index.html", manifest), "merge")
         self.assertEqual(boilerplate_upgrade.classify_path("tools/branding.json", manifest), "project_owned")
@@ -258,3 +263,137 @@ class BoilerplateUpgradeTests(unittest.TestCase):
         self.assertIn("--delete-branch-on-merge", plan["command"])
         with self.assertRaises(ValueError):
             project.validate_github_topics(["Invalid Space"])
+
+    def test_canonical_repo_normalizes_legacy_slug(self):
+        self.assertEqual(
+            boilerplate_upgrade.canonical_repo("LegendaryLionMan/m5stack-stopwatch-template"),
+            boilerplate_upgrade.DEFAULT_REPO,
+        )
+        self.assertEqual(
+            boilerplate_upgrade.canonical_repo(boilerplate_upgrade.DEFAULT_REPO),
+            boilerplate_upgrade.DEFAULT_REPO,
+        )
+
+    def test_render_branding_dial_image_and_missing_error(self):
+        cfg = render_branding.default_branding_config()
+        cfg["dial_image"] = "qa_screenshots/01_watch_idle.png"
+        html_out = render_branding.build_banner_html(cfg, base_dir=ROOT)
+        self.assertIn("data:image/png;base64,", html_out)
+        self.assertIn('class="dial-img"', html_out)
+
+        cfg["dial_image"] = "qa_screenshots/does_not_exist.png"
+        with self.assertRaises(FileNotFoundError):
+            render_branding.build_banner_html(cfg, base_dir=ROOT)
+
+    def test_derived_project_custom_verification_and_quick_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / "derived"
+            _git(ROOT, "clone", "--quiet", str(ROOT), str(checkout))
+            shutil.rmtree(checkout / "02. Implementation" / "firmware")
+            shutil.rmtree(checkout / "03. Testing" / "companion")
+            (checkout / "companion" / "custom-card.html").write_text(
+                (ROOT / "quick-reference.html").read_text(encoding="utf-8").replace(
+                    "04.%20Documentation/", "../04.%20Documentation/"
+                ).replace(
+                    "companion/index.html", "index.html"
+                ),
+                encoding="utf-8",
+            )
+            (checkout / "quick-reference.html").unlink()
+            status = {
+                "name": "Custom Watch",
+                "kind": "project",
+                "stage": "03",
+                "focus": "Run custom host and build checks",
+                "quick_reference": "companion/custom-card.html",
+                "boilerplate": {
+                    "repo": boilerplate_upgrade.DEFAULT_REPO,
+                    "version": "1.2.0",
+                    "revision": "a" * 40,
+                    "synced_at": "2026-12-10",
+                },
+                "verification": [
+                    {"name": "Echo host check", "scope": "host", "command": ["python", "-c", "print('ok')"]},
+                    {"name": "Build placeholder", "scope": "build", "command": ["python", "-c", "print('build')"]},
+                ],
+            }
+            marker = checkout / "build_ran.txt"
+            status["verification"] = [
+                {"name": "Echo host check", "scope": "host", "command": ["python", "-c", "print('ok')"]},
+                {
+                    "name": "Build check",
+                    "scope": "build",
+                    "command": ["python", "-c", f"from pathlib import Path; Path({str(marker)!r}).write_text('ran')"],
+                },
+            ]
+            project.write_status(checkout, status)
+            shutil.copy2(ROOT / "tools" / "project.py", checkout / "tools" / "project.py")
+            shutil.copy2(ROOT / "tools" / "boilerplate_upgrade.py", checkout / "tools" / "boilerplate_upgrade.py")
+            loaded = project.check(checkout)
+            self.assertTrue(project.uses_project_verification(loaded))
+            with mock.patch.object(project.subprocess, "run") as run_mock:
+                project.verify_project(loaded, native_only=True, root=checkout)
+            commands = [call.args[0] for call in run_mock.call_args_list]
+            self.assertTrue(any("security_audit.py" in " ".join(c) for c in commands))
+            self.assertTrue(any("03. Testing/host" in " ".join(c) for c in commands))
+            self.assertTrue(any("print('ok')" in " ".join(c) for c in commands))
+            self.assertFalse(any("build_ran.txt" in " ".join(c) for c in commands))
+
+    def test_check_skills_parity_detects_nested_file_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            for base in (".agents/skills/demo", ".github/skills/demo"):
+                (temp_root / base / "references").mkdir(parents=True)
+                (temp_root / base / "SKILL.md").write_text("# Demo\n", encoding="utf-8")
+                (temp_root / base / "references" / "note.md").write_text("same\n", encoding="utf-8")
+            project.check_skills_parity(temp_root)
+            (temp_root / ".github/skills/demo/references/note.md").write_text("drifted\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                project.check_skills_parity(temp_root)
+
+    def test_format_fleet_markdown_table(self):
+        table = boilerplate_upgrade.format_fleet_markdown({
+            "latest_boilerplate_version": "1.2.0",
+            "repos": [
+                {
+                    "name": "m5stack-stopwatch-ampwatch",
+                    "app_release": "v1.1.0",
+                    "boilerplate_version": "1.1.0",
+                    "boilerplate_revision": "74df2e8",
+                    "stale_repo": True,
+                    "status": "update-available",
+                    "main_protected": False,
+                    "discussions": True,
+                    "pages": False,
+                },
+            ],
+        })
+        self.assertIn("Boilerplate latest release: `v1.2.0`", table)
+        self.assertIn("`m5stack-stopwatch-ampwatch`", table)
+        self.assertIn("**update-available**", table)
+        self.assertIn("stale `boilerplate.repo`", table)
+
+    def test_sync_github_protect_main_dry_run(self):
+        plan = project.sync_github_metadata(
+            ROOT, repo="LegendaryLionMan/demo-watch", dry_run=True, protect_main=True
+        )
+        self.assertTrue(plan["protect_main"])
+        bp = plan["branch_protection"]
+        self.assertEqual(bp["required_status_checks"]["contexts"], ["merge-ready"])
+        self.assertEqual(bp["required_pull_request_reviews"]["required_approving_review_count"], 0)
+        self.assertTrue(bp["enforce_admins"])
+
+    def test_bump_version_updates_branding_and_readme(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            (temp_root / "tools").mkdir()
+            shutil.copy2(ROOT / "tools" / "branding.json", temp_root / "tools" / "branding.json")
+            shutil.copy2(ROOT / "README.md", temp_root / "README.md")
+            res = project.bump_version(temp_root, "v1.3.0", skip_banner=True)
+            self.assertEqual(res["version"], "1.3.0")
+            branding = json.loads((temp_root / "tools" / "branding.json").read_text(encoding="utf-8"))
+            self.assertEqual(branding["version"], "1.3.0")
+            self.assertTrue(any("v1.3.0" in p["label"] for p in branding["pills"]))
+            readme = (temp_root / "README.md").read_text(encoding="utf-8")
+            self.assertIn("release-v1.3.0-", readme)
+            self.assertIn("/releases/tag/v1.3.0", readme)

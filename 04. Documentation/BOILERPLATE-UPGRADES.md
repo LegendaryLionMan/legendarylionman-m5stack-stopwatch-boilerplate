@@ -43,8 +43,8 @@ Each boilerplate ships a `tools/boilerplate-manifest.json` classifying repositor
 {
   "schema_version": 1,
   "boilerplate_repo": "LegendaryLionMan/<boilerplate-name>",
-  "managed": ["tools/project.py", "03. Testing/host/**", ".github/workflows/**"],
-  "merge": ["README.md", "AGENTS.md", "platformio.ini"],
+  "managed": ["tools/project.py", "03. Testing/host/**", ".github/workflows/release.yml", ".github/workflows/pages.yml"],
+  "merge": ["README.md", "AGENTS.md", ".github/workflows/verify.yml", "platformio.ini"],
   "project_owned": ["project-status.json", "CHANGELOG.md", "00. Requirements/**", "02. Implementation/firmware/**"]
 }
 ```
@@ -83,7 +83,9 @@ Every compliant boilerplate exposes these commands (here via `python tools/proje
 | `init <name> [--skip-banner] [--force]` | Initialize an in-place checkout created via GitHub **"Use this template"**; writes `boilerplate` lineage, resets logs/changelog/branding, renders `header-banner.png`, activates `.githooks`. |
 | `new <name> <dest> [--skip-banner]` | Create a new standalone checkout from committed `HEAD` with the same initialization. |
 | `version [--offline] [--json]` | Compare `boilerplate.version` in `project-status.json` against the latest upstream GitHub release (`gh release view` with `git ls-remote --tags` fallback; `--offline` skips network queries). |
-| `adopt --version <X.Y.Z> [--revision <sha>] [--repo <owner/repo>]` | Record starting `boilerplate` lineage in an existing repository that predates the boilerplate or `init`/`new`. |
+| `adopt --version <X.Y.Z> [--revision <sha>] [--repo <owner/repo>]` | Record starting `boilerplate` lineage in an existing repository that predates the boilerplate or `init`/`new`. Deprecated `m5stack-stopwatch-template` slugs are normalized automatically. |
+| `fleet [--owner <owner>] [--prefix <prefix>] [--json]` | Query all public sibling repos on GitHub and report app release, boilerplate version vs latest, `main` protection, Discussions, and Pages status. |
+| `bump <X.Y.Z> [--skip-banner]` | Sync a SemVer version atomically across `tools/branding.json`, `README.md`, and `04. Documentation/header-banner.png`. |
 | `upgrade --check [--to vX.Y.Z]` | Print `CHANGELOG.md` entries and `Upgrade notes for derived projects` between recorded and target versions. |
 | `upgrade --plan [--to vX.Y.Z]` | Fetch upstream tags and list diff paths grouped by `managed`, `merge`, `project_owned (skipped)`, and `unclassified (skipped)`. |
 | `upgrade --apply [--to vX.Y.Z] [--branch <name>] [--managed-only]` | Require a clean working tree, branch from current HEAD, apply a restricted binary patch (`managed` + optional `merge`) via `git apply --3way`, update `project-status.json` on clean apply, and print verification + PR steps. |
