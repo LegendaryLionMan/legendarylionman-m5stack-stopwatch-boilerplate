@@ -1,0 +1,41 @@
+name: Fleet Check
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fleet-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check online sibling fleet freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/project.py fleet --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          raw = subprocess.check_output(["python", "tools/project.py", "fleet", "--json"], text=True)
+          data = json.loads(raw)
+          drifted = [
+              f"{row['name']} ({row['status']})"
+              for row in data.get("repos") or []
+              if row.get("status") in ("update-available", "untracked", "untracked (legacy)") or row.get("stale_repo")
+          ]
+          if drifted:
+              print("Fleet drift detected:", ", ".join(drifted), file=sys.stderr)
+              sys.exit(1)
+          print("All StopWatch siblings match latest boilerplate release:", data.get("latest_boilerplate_version"))
+          PY
