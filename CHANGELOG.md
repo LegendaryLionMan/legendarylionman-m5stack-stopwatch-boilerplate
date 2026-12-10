@@ -4,7 +4,7 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.3.0] - 2026-12-10
 
 ### Added
 - **Zero-Fork Derived Project Support in `tools/project.py`**: Added optional `project-status.json` `verification` command lists (`host`/`build` scopes), custom `quick_reference` card paths, recursive `check_skills_parity()` checks across skill subdirectories, and prefix-based round RGBA matching (`01_*.png`–`03_*.png`) in `03. Testing/host/test_hygiene.py`.
