@@ -4,6 +4,20 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.6.0] - 2026-12-10
+
+### Added
+- **ESP32 LVGL Flash + IRAM Optimization by Default**: Added `02. Implementation/firmware/include/lv_attr_esp32.h` and updated `02. Implementation/firmware/include/lv_conf.h` (`#if defined(ESP_PLATFORM) || defined(ARDUINO)`) to place `lv_tick_inc`, `lv_timer_handler`, and `lv_display_flush_ready` in `IRAM_ATTR` and trim unused `LV_DRAW_SW_SUPPORT_*` codecs (saving ~63 KB Flash) while keeping native SDL2 untrimmed.
+- **Automated Fleet Hygiene Guards (`03. Testing/host/test_hygiene.py`)**: Enforced zero duplicate `.github/workflows/project-layout.yml`, `doctor --offline` in `.github/workflows/verify.yml`, exact `@ <version>` pins + portable `lvgl_sdl_flags.py` in `platformio.ini`, zero stale `m5stack-stopwatch-template` references in entry docs, and zero superseded pre-boilerplate duplicate skills.
+- **One-Command CodeQL Setup (`tools/project.py sync-github --enable-codeql`)**: Configures GitHub CodeQL default code-scanning setup alongside topics, `--delete-branch-on-merge`, Discussions, and `merge-ready` branch protection.
+
+### Changed
+- **Generalized Owner Card QA (`tools/check_owner_card.py`)**: Continues strict 1-col / 2-col / 1-page assertions on boilerplate `.overview` cards while also validating 0 px overflow, print button presence, and PDF generation on custom multi-tab `quick-reference.html` layouts.
+- **Derived Release Defaults**: Moved `.github/workflows/release.yml` to `merge` in `tools/boilerplate-manifest.json` and defaulted newly generated/initialized apps (`project.py new` / `init`) to `--env m5stack-stopwatch`.
+
+### Upgrade notes for derived projects
+- Remove any legacy `.github/workflows/project-layout.yml`, pin `M5Unified @ 0.3.0`, `M5GFX @ 0.3.0`, and `lvgl/lvgl @ 9.6.0` cleanly with `tools/lvgl_sdl_flags.py`, ensure `verify.yml` runs `project.py doctor --offline`, prune superseded duplicate skills, and run `python tools/project.py sync-github --protect-main --enable-discussions --enable-codeql`.
+
 ## [v1.5.0] - 2026-12-10
 
 ### Added
