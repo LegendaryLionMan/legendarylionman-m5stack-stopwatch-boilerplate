@@ -90,8 +90,12 @@ python tools/render_branding.py
 python tools/render_branding.py --social-preview .tmp/social-preview.png
 python tools/qa_capture.py
 
-# Sync GitHub description, topics, homepage & merge hygiene from tools/branding.json
+# Sync GitHub description, topics, homepage, merge hygiene & branch protection from tools/branding.json
 python tools/project.py sync-github --dry-run
+python tools/project.py sync-github --protect-main
+
+# Bump release version across branding.json, README.md & header-banner.png
+python tools/project.py bump 1.3.0 --skip-banner
 
 # Native tests & ESP32-S3 firmware builds (requires PlatformIO Core + host g++ / SDL2)
 python tools/project.py verify --native-only
@@ -139,13 +143,24 @@ Public **M5Stack StopWatch (`m5stack-stopwatch-*`)** repositories showcasing thi
   </tr>
   <tr>
     <td width="440" align="center" valign="middle">
-      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">
-        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-radiowatch/main/04.%20Documentation/header-banner.png" alt="AMP Watch Web Radio Banner" width="420">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-ampwatch/main/04.%20Documentation/header-banner.png" alt="AMP Watch Web Radio Banner" width="420">
       </a>
     </td>
     <td valign="middle">
-      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch">AMP Watch (Winamp Web Radio)</a></strong> — <code>adopted</code> (pre-boilerplate reference)</p>
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch">AMP Watch (Winamp Web Radio)</a></strong> — <code>boilerplate v1.1.0</code></p>
       <p>Winamp <code>base-2.91.wsz</code> inspired Wi-Fi MP3/AAC radio player with 46-brick bezel spectrum visualizers, DSP EQ, and <code>ES8311</code> speaker output.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="440" align="center" valign="middle">
+      <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor/main/04.%20Documentation/logo.png" alt="PIXELPOCKET COLOUR Virtual Pet Banner" width="420">
+      </a>
+    </td>
+    <td valign="middle">
+      <p><strong><a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor">PIXELPOCKET COLOUR (Virtual Pet)</a></strong> — <code>boilerplate v1.2.0</code></p>
+      <p>Retro 8-bit virtual pet with 10 evolving species, 3 round mini-games, <code>BMI270</code> step care, burn-in-safe <code>#000000</code> AOD, dual-slot CRC NVS saves, and USB Web Serial companion.</p>
     </td>
   </tr>
 </table>
@@ -165,6 +180,9 @@ python tools/project.py upgrade --check
 
 # Preview managed / merge / project-owned file diffs
 python tools/project.py upgrade --plan
+
+# Audit all public m5stack-stopwatch-* sibling repos at once
+python tools/project.py fleet --markdown
 
 # Apply updates on a new branch via 3-way merge
 python tools/project.py upgrade --apply
@@ -202,7 +220,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Circular `468×468` LVGL UI &amp; `~49 FPS` Partial Redraws** | [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) | [Playbook §2](04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) |
 | **Power Telemetry, `80/240 MHz` Scaling &amp; USB-Safe Sleep** | [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) | [Playbook §3](04.%20Documentation/HARDWARE-PLAYBOOK.md#3-cpu-scaling-zero-lag-input--usb-safe-sleep) · [M5StopWatch-PowerDemo](https://github.com/m5stack/M5StopWatch-PowerDemo) |
-| **`BMI270` IMU Gestures, `M5IOE1` Haptics &amp; `ES8311` Audio** | [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) | [Playbook §4](04.%20Documentation/HARDWARE-PLAYBOOK.md#4-radios-audio-es8311--usb-serial-invariants) · [radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) · [M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) |
+| **`BMI270` IMU Gestures, `M5IOE1` Haptics &amp; `ES8311` Audio** | [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) | [Playbook §4](04.%20Documentation/HARDWARE-PLAYBOOK.md#4-radios-audio-es8311--usb-serial-invariants) · [ampwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch) · [pixelpocketcolor](https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor) · [M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) |
 | **NVS Persistence, Secret Safety &amp; 3-Strike Safe Mode** | [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md) | [Playbook §5](04.%20Documentation/HARDWARE-PLAYBOOK.md#5-storage-crash-guard--hardware-bench-workflow) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) |
 | **Owner Card, SVG Screen Map &amp; Web Serial/SoftAP Hub** | [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) | [`quick-reference.html`](quick-reference.html) · [`companion/index.html`](companion/index.html) |
 
@@ -251,7 +269,7 @@ Use the **official M5Stack repositories** below as primary technical references 
 | **AI Companions, Voice (`ES8311`), BLE &amp; ESP-NOW** | [vibewatch](https://github.com/GOROman/vibewatch) · [anan-iphone-use](https://github.com/ananhq/anan-iphone-use) · [hermes-watch](https://github.com/styles01/hermes-watch) · [codex-micro-stopwatch](https://github.com/digitsisyph/codex-micro-stopwatch) · [M5stopwatch-vibecoding](https://github.com/liptoxli/M5stopwatch-vibecoding) · [cc-island](https://github.com/alexjc-tech/cc-island) · [kurisu-codex-stopwatch](https://github.com/Do-fei/kurisu-codex-stopwatch) · [jax-stopwatch](https://github.com/BTCUP99/jax-stopwatch) · [meme](https://github.com/EthanM2025/meme) · [m5stack-claude-meter](https://github.com/s-iwaki-d/m5stack-claude-meter) · [hermes-gadget-sdk](https://github.com/allinnb/hermes-gadget-sdk) ([Adolanium fork](https://github.com/Adolanium/hermes-gadget-sdk)) · [dot-on-wrist](https://github.com/samyeei/dot-on-wrist) · [baize-watch](https://github.com/Zane-SI/baize-watch) · [Stopwatch-Micro (Dissipative-ATLAS)](https://github.com/Dissipative-ATLAS/Stopwatch-Micro) · [Stopwatch-Micro (xuruiray)](https://github.com/xuruiray/Stopwatch-Micro) · [esp32-muse-g2](https://github.com/s-iwaki-d/esp32-muse-g2) · [m5-stopwatch-dashboard-oss](https://github.com/Googler0825/m5-stopwatch-dashboard-oss) · [voiceink-button](https://github.com/janrod/voiceink-button) · [kiro-stopwatch](https://github.com/vokako/kiro-stopwatch) · [muse-stopwatch](https://github.com/GOROman/muse-stopwatch) · [voice-coding-badge](https://github.com/Jiaranbb/voice-coding-badge) · [M5STOPWATCH-CodexMonitor](https://github.com/omiya-bonsai/M5STOPWATCH-CodexMonitor) · [stopwatch_aiagent](https://github.com/vigorcao/stopwatch_aiagent) · [sinan-stopwatch](https://github.com/minmengxhw-cpu/sinan-stopwatch) · [red-stopwatch](https://github.com/micbou80/red-stopwatch) · [StopWatch (clu729)](https://github.com/clu729/StopWatch) |
 | **60 FPS Avatars, Shaders, Fluid Physics &amp; `BMI270` IMU Games** | [m5stack-stopwatch-avatar](https://github.com/Trentct/m5stack-stopwatch-avatar) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) · [SpherePongWars](https://github.com/Yuikawa-Akira/SpherePongWars) · [M5-guruguru](https://github.com/nananauno/M5-guruguru) · [STOPWATCH-FluidBox](https://github.com/omiya-bonsai/STOPWATCH-FluidBox) · [keshin2d-m5stack](https://github.com/Corvelis/keshin2d-m5stack) · [M5Stopwatch (VolosR)](https://github.com/VolosR/M5Stopwatch) · [StopWatch_Action](https://github.com/Mar-A-git/StopWatch_Action) · [StopWatch-ChronoTrace](https://github.com/oliverxing2025/StopWatch-ChronoTrace) · [PocketTuring](https://github.com/hortense667/PocketTuring) · [m5stopwatch_gravity_maze_demo](https://github.com/wzc-ok/m5stopwatch_gravity_maze_demo) · [M5StopWatch-Drops](https://github.com/NagArgon/M5StopWatch-Drops) · [M5StopwatchEarth](https://github.com/m-tkg/M5StopwatchEarth) · [Ratchet-StopWatch](https://github.com/xuruiray/Ratchet-StopWatch) |
 | **BLE HID Remotes, OBD-II, Learning &amp; Utilities** | [knoedel-watch](https://github.com/yanxuceo/knoedel-watch) · [m5-stopwatch-pics](https://github.com/temosy/m5-stopwatch-pics) · [OBD-HUB-WATCH](https://github.com/cerary/OBD-HUB-WATCH) · [M5StopWatch-Kids](https://github.com/six-ddc/M5StopWatch-Kids) · [M5WatchClicker](https://github.com/3110/M5WatchClicker) · [even-r1-m5stopwatch](https://github.com/timit3-github/even-r1-m5stopwatch) · [fmo-stopwatch](https://github.com/tallboyzt/fmo-stopwatch) · [m5-stopwatch-pomodoro](https://github.com/ywang408/m5-stopwatch-pomodoro) · [M5Stack_Stopwatch_BLE_Mouse](https://github.com/xisai/M5Stack_Stopwatch_BLE_Mouse) · [m5stopwatch-ble-mouse](https://github.com/Yeq6X/m5stopwatch-ble-mouse) · [stopwatchhacks](https://github.com/ukogan/stopwatchhacks) · [pulsedial](https://github.com/aigamoid/pulsedial) · [m5stopwatch-badge](https://github.com/ShinoharaTa/m5stopwatch-badge) · [baby-feed-watch](https://github.com/chenshixin/baby-feed-watch) · [coffee-watch](https://github.com/e7h4n/coffee-watch) · [stopwatch-navi](https://github.com/Rickybit/stopwatch-navi) · [m5stopwatch-slide-switcher](https://github.com/101ta28/m5stopwatch-slide-switcher) · [LaundryDispenser](https://github.com/nananauno/LaundryDispenser) |
-| **Boilerplate Reference Apps** | [m5stack-stopwatch-casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [m5stack-stopwatch-bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) · [m5stack-stopwatch-radiowatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-radiowatch) |
+| **Boilerplate Reference Apps** | [m5stack-stopwatch-casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [m5stack-stopwatch-bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) · [m5stack-stopwatch-ampwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch) · [m5stack-stopwatch-pixelpocketcolor](https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor) |
 
 </details>
 

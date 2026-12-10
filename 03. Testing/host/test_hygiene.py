@@ -102,16 +102,21 @@ class HygieneTests(unittest.TestCase):
     def test_qa_screenshots_gallery_and_round_rgba_corners(self):
         qa_dir = ROOT / "qa_screenshots"
         self.assertTrue(qa_dir.is_dir(), "Missing qa_screenshots/ directory")
-        for name in ("01_watch_idle.png", "02_watch_running.png", "03_watch_paused.png"):
-            path = qa_dir / name
-            self.assertTrue(path.is_file(), f"Missing {path}")
+        for prefix in ("01_", "02_", "03_"):
+            matches = sorted(qa_dir.glob(f"{prefix}*.png"))
+            self.assertEqual(
+                len(matches),
+                1,
+                f"Expected one {prefix}*.png round capture in {qa_dir}, found {[m.name for m in matches]}",
+            )
+            path = matches[0]
             (width, height, bit_depth, color_type, *_), idat = _read_png_meta(path)
-            self.assertEqual((width, height, bit_depth, color_type), (468, 468, 8, 6), name)
+            self.assertEqual((width, height, bit_depth, color_type), (468, 468, 8, 6), path.name)
             raw = zlib.decompress(idat)
             stride = 1 + width * 4
             for x, y in ((0, 0), (467, 0), (0, 467), (467, 467)):
                 alpha = raw[y * stride + 1 + x * 4 + 3]
-                self.assertEqual(alpha, 0, f"{name} corner {(x, y)} must be transparent")
+                self.assertEqual(alpha, 0, f"{path.name} corner {(x, y)} must be transparent")
 
         for name in ("04_quick_reference.png", "05_companion_mobile.png", "06_companion_desktop.png"):
             path = qa_dir / name

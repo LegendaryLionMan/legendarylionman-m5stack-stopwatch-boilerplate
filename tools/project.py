@@ -85,9 +85,10 @@ class QuickReference(HTMLParser):
                 self.references.append((tag, attributes[attribute]))
 
 
-def check_owner_card(root):
+def check_owner_card(root, quick_ref="quick-reference.html"):
+    card_path = Path(root) / quick_ref
     card = QuickReference()
-    card.feed((root / "quick-reference.html").read_text(encoding="utf-8"))
+    card.feed(card_path.read_text(encoding="utf-8"))
     if not {"controls", "usb"}.issubset(card.sections):
         raise ValueError("The owner card needs controls and USB diagnostics sections.")
     for tag, reference in card.references:
@@ -95,8 +96,10 @@ def check_owner_card(root):
         if link.scheme or link.netloc:
             if tag != "a":
                 raise ValueError(f"The owner card needs a local asset for offline use: {reference}")
-        elif link.path and not (root / unquote(link.path)).is_file():
-            raise ValueError(f"Broken owner card reference: {reference}")
+        elif link.path:
+            rel = unquote(link.path)
+            if not (card_path.parent / rel).is_file() and not (Path(root) / rel).is_file():
+                raise ValueError(f"Broken owner card reference: {reference}")
 
 
 def read_status(root):
@@ -154,16 +157,92 @@ def check_skills_parity(root):
             f"Skill directory mismatch between .agents/skills ({agent_skills}) and .github/skills ({github_skills})."
         )
     for skill in agent_skills:
-        agent_skill = agents_dir / skill / "SKILL.md"
-        github_skill = github_dir / skill / "SKILL.md"
-        if not agent_skill.is_file() or not github_skill.is_file():
+        agent_dir = agents_dir / skill
+        github_dir_skill = github_dir / skill
+        if not (agent_dir / "SKILL.md").is_file() or not (github_dir_skill / "SKILL.md").is_file():
             raise ValueError(f"Missing SKILL.md for skill '{skill}'.")
-        if agent_skill.read_bytes() != github_skill.read_bytes():
-            raise ValueError(f"Skill drift detected between .agents/skills and .github/skills for '{skill}'.")
+        agent_files = sorted(p.relative_to(agent_dir).as_posix() for p in agent_dir.rglob("*") if p.is_file())
+        github_files = sorted(p.relative_to(github_dir_skill).as_posix() for p in github_dir_skill.rglob("*") if p.is_file())
+        if agent_files != github_files:
+            raise ValueError(
+                f"Skill file mismatch between .agents/skills/{skill} ({agent_files}) and .github/skills/{skill} ({github_files})."
+            )
+        for rel in agent_files:
+            if (agent_dir / rel).read_bytes() != (github_dir_skill / rel).read_bytes():
+                raise ValueError(f"Skill drift detected between .agents/skills and .github/skills for '{skill}/{rel}'.")
+
+
+TEMPLATE_ONLY_PREFIXES = (f"{FIRMWARE}/", "03. Testing/companion/")
+
+
+def uses_project_verification(state):
+    return state.get("kind") == "project" and bool(state.get("verification"))
+
+
+def project_checks(state):
+    checks = state.get("verification")
+    if not isinstance(checks, list) or not checks:
+        raise ValueError(f"{STATUS_FILE} must list verification commands.")
+    for entry in checks:
+        if not isinstance(entry, dict) or entry.get("scope") not in ("host", "build"):
+            raise ValueError("Each verification entry needs a host or build scope.")
+        command = entry.get("command")
+        if (
+            not isinstance(entry.get("name"), str)
+            or not entry["name"].strip()
+            or not isinstance(command, list)
+            or not command
+            or not all(isinstance(part, str) and part for part in command)
+        ):
+            raise ValueError("Each verification entry needs a name and command.")
+    return checks
+
+
+def _resolve_executable(name):
+    found = shutil.which(name)
+    if found:
+        return found
+    for alternative in {
+        "powershell": ("pwsh",),
+        "pwsh": ("powershell",),
+        "python": ("python3",),
+        "python3": ("python",),
+    }.get(name, ()):
+        found = shutil.which(alternative)
+        if found:
+            return found
+    if name in ("python", "python3"):
+        return sys.executable
+    raise ValueError(f"Install {name} and put it on PATH.")
+
+
+def verify_project(state, native_only, root=ROOT):
+    check(root)
+    checks = [
+        ("security audit", [sys.executable, "tools/security_audit.py"]),
+        ("host tests", [sys.executable, "-B", "-m", "unittest", "discover", "-s", HOST_TESTS]),
+    ]
+    for entry in project_checks(state):
+        if native_only and entry["scope"] == "build":
+            continue
+        checks.append((entry["name"], entry["command"]))
+    failures = []
+    for name, command in checks:
+        try:
+            resolved = [_resolve_executable(command[0]), *command[1:]]
+            print("Running " + subprocess.list2cmdline([str(part) for part in resolved]), flush=True)
+            subprocess.run(resolved, cwd=root, check=True)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            failures.append(name)
+            print(f"Failed {name}: {error}", file=sys.stderr, flush=True)
+    if failures:
+        raise ValueError("Failed verification checks: " + ", ".join(failures))
 
 
 def check(root):
+    root = Path(root)
     state = read_status(root)
+    quick_ref = str(state.get("quick_reference") or "quick-reference.html").strip()
     required = (
         "README.md",
         "AGENTS.md",
@@ -173,7 +252,7 @@ def check(root):
         "LICENSE",
         "SECURITY.md",
         ".editorconfig",
-        "quick-reference.html",
+        quick_ref,
         BUG_REPORT,
         "platformio.ini",
         "02. Implementation/MODULES.md",
@@ -238,10 +317,13 @@ def check(root):
         "04. Documentation/GIT-WORKFLOW.md",
         *STAGES.values(),
     )
+    if uses_project_verification(state):
+        project_checks(state)
+        required = tuple(item for item in required if not item.startswith(TEMPLATE_ONLY_PREFIXES))
     missing = [item for item in required if not (root / item).is_file()]
     if missing:
         raise ValueError("Missing project files: " + ", ".join(missing))
-    check_owner_card(root)
+    check_owner_card(root, quick_ref=quick_ref)
     check_skills_parity(root)
     return state
 
@@ -262,7 +344,7 @@ def reset_testing_log(checkout):
     testing.write_text(guidance + marker + EMPTY_EVIDENCE_LOG, encoding="utf-8", newline="\n")
 
 
-def reset_changelog(checkout, name, revision, boilerplate_version="1.1.0"):
+def reset_changelog(checkout, name, revision, boilerplate_version="1.2.0"):
     today = date.today().isoformat()
     contents = "\n".join([
         "# Changelog",
@@ -314,6 +396,42 @@ def validate_github_topics(topics):
     return cleaned
 
 
+def build_branch_protection_payload(required_check: str = "merge-ready") -> dict:
+    """Return solo-owner safe main branch protection payload requiring CI status check."""
+    return {
+        "required_status_checks": {
+            "strict": True,
+            "contexts": [required_check],
+        },
+        "enforce_admins": True,
+        "required_pull_request_reviews": {
+            "dismiss_stale_reviews": False,
+            "require_code_owner_reviews": False,
+            "required_approving_review_count": 0,
+        },
+        "restrictions": None,
+        "allow_force_pushes": False,
+        "allow_deletions": False,
+        "required_conversation_resolution": False,
+    }
+
+
+def _resolve_github_slug(root: Path, repo: str | None) -> str:
+    if repo:
+        return repo
+    proc = subprocess.run(
+        ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    slug = proc.stdout.strip()
+    if not slug:
+        raise ValueError("Could not resolve GitHub owner/repo; pass --repo explicitly.")
+    return slug
+
+
 def sync_github_metadata(
     root=ROOT,
     *,
@@ -321,6 +439,8 @@ def sync_github_metadata(
     dry_run=False,
     enable_delete_branch=True,
     enable_discussions=False,
+    protect_main=False,
+    required_check="merge-ready",
 ):
     branding = render_branding.load_branding_config(Path(root) / "tools" / "branding.json")
     gh_cfg = branding.get("github") or {}
@@ -343,6 +463,8 @@ def sync_github_metadata(
     for topic in topics:
         cmd.extend(["--add-topic", topic])
 
+    protection_payload = build_branch_protection_payload(required_check) if protect_main else None
+
     plan = {
         "repo": repo or "<current>",
         "description": description,
@@ -350,11 +472,70 @@ def sync_github_metadata(
         "topics": topics,
         "delete_branch_on_merge": enable_delete_branch,
         "enable_discussions": enable_discussions,
+        "protect_main": protect_main,
+        "branch_protection": protection_payload,
         "command": cmd,
     }
     if not dry_run:
         subprocess.run(cmd, cwd=root, check=True)
+        if protect_main and protection_payload is not None:
+            slug = _resolve_github_slug(Path(root), repo)
+            subprocess.run(
+                ["gh", "api", "-X", "PUT", f"repos/{slug}/branches/main/protection", "--input", "-"],
+                cwd=root,
+                input=json.dumps(protection_payload),
+                text=True,
+                check=True,
+            )
     return plan
+
+
+def bump_version(root: Path, version: str, *, skip_banner: bool = False) -> dict:
+    """Atomically sync version in tools/branding.json, README.md, and header-banner.png."""
+    root = Path(root).resolve()
+    norm = boilerplate_upgrade.normalize_version(version)
+    branding_path = root / "tools" / "branding.json"
+    cfg = render_branding.load_branding_config(branding_path)
+    cfg["version"] = norm
+    pills = list(cfg.get("pills") or [])
+    updated_pills = []
+    matched_pill = False
+    for pill in pills:
+        item = dict(pill)
+        label = str(item.get("label", ""))
+        new_label = re.sub(r"\bv\d+\.\d+\.\d+\b", f"v{norm}", label)
+        if new_label != label:
+            matched_pill = True
+        item["label"] = new_label
+        updated_pills.append(item)
+    if not matched_pill and updated_pills:
+        updated_pills[-1] = {"label": f"v{norm} · MIT", "tone": updated_pills[-1].get("tone", "gold")}
+    cfg["pills"] = updated_pills
+    branding_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+    readme_path = root / "README.md"
+    if readme_path.is_file():
+        readme = readme_path.read_text(encoding="utf-8")
+        readme = re.sub(r"release-v\d+\.\d+\.\d+-", f"release-v{norm}-", readme)
+        readme = re.sub(r"Release v\d+\.\d+\.\d+", f"Release v{norm}", readme)
+        readme = re.sub(r"/releases/tag/v\d+\.\d+\.\d+", f"/releases/tag/v{norm}", readme)
+        readme = re.sub(r"\[`v\d+\.\d+\.\d+`\]", f"[`v{norm}`]", readme)
+        readme_path.write_text(readme, encoding="utf-8", newline="\n")
+
+    banner_rendered = False
+    if not skip_banner:
+        render_branding.render_banner(
+            config_path=branding_path,
+            out_path=root / "04. Documentation" / "header-banner.png",
+        )
+        banner_rendered = True
+
+    return {
+        "version": norm,
+        "branding_updated": True,
+        "readme_updated": readme_path.is_file(),
+        "banner_rendered": banner_rendered,
+    }
 
 
 def _reset_branding_and_readme(checkout: Path, name: str, *, skip_banner: bool = False) -> None:
@@ -553,6 +734,12 @@ def doctor_report(root=ROOT):
     sdl2_version = _probe_command([pkg_config, "--modversion", "sdl2"]) if pkg_config else None
     node = shutil.which("node")
 
+    stale_boilerplate_repo = None
+    if isinstance(state, dict) and isinstance(state.get("boilerplate"), dict):
+        recorded_repo = str(state["boilerplate"].get("repo") or "").strip()
+        if recorded_repo and boilerplate_upgrade.canonical_repo(recorded_repo) != recorded_repo:
+            stale_boilerplate_repo = recorded_repo
+
     return {
         "root": str(root),
         "python": sys.version.split()[0],
@@ -560,6 +747,7 @@ def doctor_report(root=ROOT):
         "hooks_path": hooks_path,
         "push_guard_active": hooks_path == ".githooks",
         "project_status": state,
+        "stale_boilerplate_repo": stale_boilerplate_repo,
         "layout_ok": layout_ok,
         "layout_error": layout_error,
         "security_audit_findings": len(findings),
@@ -584,6 +772,11 @@ def print_doctor(report):
     if report["project_status"]:
         st = report["project_status"]
         print(f"Stage: {st['stage']} ({st['kind']}) — {st['focus']}")
+    if report.get("stale_boilerplate_repo"):
+        print(
+            f"Warning: stale boilerplate.repo `{report['stale_boilerplate_repo']}` in {STATUS_FILE}; "
+            f"update to `{boilerplate_upgrade.DEFAULT_REPO}`."
+        )
     print(f"Layout & skill parity: {'OK' if report['layout_ok'] else 'FAILED: ' + str(report['layout_error'])}")
     print(f"Security audit: {report['security_audit_findings']} finding(s)")
     tools_info = report["toolchains"]
@@ -603,7 +796,7 @@ def _boilerplate_version_for(root: Path) -> str:
         ver = data.get("version")
         if isinstance(ver, str) and ver.strip():
             return boilerplate_upgrade.normalize_version(ver)
-    return "1.1.0"
+    return "1.2.0"
 
 
 def _initialize_project_tree(
@@ -804,6 +997,27 @@ def main():
     sync_gh.add_argument("--dry-run", action="store_true", help="Print the validated GitHub metadata plan without editing.")
     sync_gh.add_argument("--no-delete-branch", action="store_true", help="Do not pass --delete-branch-on-merge.")
     sync_gh.add_argument("--enable-discussions", action="store_true", help="Enable GitHub Discussions on the repository.")
+    sync_gh.add_argument(
+        "--protect-main",
+        action="store_true",
+        help="Apply solo-owner branch protection on main requiring the status check below.",
+    )
+    sync_gh.add_argument(
+        "--required-check",
+        default="merge-ready",
+        help="Required CI status check context when --protect-main is used (default: merge-ready).",
+    )
+
+    fleet_cmd = commands.add_parser("fleet", help="Inspect boilerplate lineage across public sibling repositories.")
+    fleet_cmd.add_argument("--owner", default="LegendaryLionMan", help="GitHub owner/org to query.")
+    fleet_cmd.add_argument("--prefix", default="m5stack-stopwatch-", help="Repository name prefix filter.")
+    fleet_cmd.add_argument("--no-boilerplate", action="store_true", help="Exclude the source boilerplate repo.")
+    fleet_cmd.add_argument("--json", action="store_true", help="Output JSON instead of a Markdown table.")
+    fleet_cmd.add_argument("--markdown", action="store_true", help="Output a Markdown table (default).")
+
+    bump_cmd = commands.add_parser("bump", help="Sync a new SemVer version across branding.json, README.md, and banner.")
+    bump_cmd.add_argument("version", help="Semantic version (e.g. 1.3.0 or v1.3.0).")
+    bump_cmd.add_argument("--skip-banner", action="store_true", help="Skip re-rendering header-banner.png.")
 
     args = parser.parse_args()
 
@@ -822,7 +1036,10 @@ def main():
             if not report["layout_ok"] or report["security_audit_findings"] > 0:
                 raise ValueError("Doctor found layout or security audit issues.")
         elif args.command == "check-generation":
-            check_generation()
+            if uses_project_verification(read_status(ROOT)):
+                print("check-generation applies to the boilerplate template only; skipped.")
+            else:
+                check_generation()
         elif args.command == "set-stage":
             if not args.focus.strip():
                 raise ValueError("Describe the focus of the stage.")
@@ -831,7 +1048,11 @@ def main():
             write_status(ROOT, state)
             show_status(state)
         elif args.command == "verify":
-            verify(args.native_only, set(args.module), args.capture_dir)
+            state = read_status(ROOT)
+            if uses_project_verification(state):
+                verify_project(state, args.native_only, root=ROOT)
+            else:
+                verify(args.native_only, set(args.module), args.capture_dir)
         elif args.command == "new":
             new_project(args.name, args.destination, skip_banner=args.skip_banner)
         elif args.command == "init":
@@ -882,8 +1103,23 @@ def main():
                 dry_run=args.dry_run,
                 enable_delete_branch=not args.no_delete_branch,
                 enable_discussions=args.enable_discussions,
+                protect_main=args.protect_main,
+                required_check=args.required_check,
             )
             print(json.dumps(plan, indent=2, ensure_ascii=False))
+        elif args.command == "fleet":
+            report = boilerplate_upgrade.collect_fleet_status(
+                owner=args.owner,
+                prefix=args.prefix,
+                include_boilerplate=not args.no_boilerplate,
+            )
+            if args.json:
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            else:
+                print(boilerplate_upgrade.format_fleet_markdown(report))
+        elif args.command == "bump":
+            res = bump_version(ROOT, args.version, skip_banner=args.skip_banner)
+            print(json.dumps(res, indent=2, ensure_ascii=False))
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"Project command failed: {error}\n")
 

@@ -15,7 +15,8 @@
     "tools/bench_hw.py",
     "tools/release_package.py",
     "03. Testing/host/**",
-    ".github/workflows/**",
+    ".github/workflows/release.yml",
+    ".github/workflows/pages.yml",
     ".github/CONTRIBUTING.md",
     ".github/release.yml",
     ".github/dependabot.yml",
@@ -40,6 +41,7 @@
   "merge": [
     "README.md",
     "AGENTS.md",
+    ".github/workflows/verify.yml",
     "platformio.ini",
     "quick-reference.html",
     "companion/**",

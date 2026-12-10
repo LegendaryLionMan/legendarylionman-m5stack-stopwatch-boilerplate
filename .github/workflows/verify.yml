@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install platformio==6.2.0
       - run: python tools/project.py doctor
+      - run: python tools/project.py version --offline
+      - run: python tools/check_owner_card.py
       - run: python tools/project.py verify
       - run: python tools/project.py check-generation
 
