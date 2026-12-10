@@ -3,3 +3,10 @@
 *.py text eol=lf
 *.yml text eol=lf
 /.githooks/* text eol=lf
+
+# GitHub language stats: vendored LVGL config, mirrored skills, and generated blobs
+"02. Implementation/firmware/include/**/lv_conf.h" linguist-vendored=true
+".agents/skills/**" linguist-vendored=true
+".github/skills/**" linguist-vendored=true
+"**/stopwatch_companion_html.h" linguist-generated=true
+"02. Implementation/firmware/**/*.h" linguist-language=C++

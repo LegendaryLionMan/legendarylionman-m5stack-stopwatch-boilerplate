@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/release-v1.3.0-f0c53c?style=for-the-badge" alt="Release v1.3.0"></a>
+  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/release-v1.4.0-f0c53c?style=for-the-badge" alt="Release v1.4.0"></a>
   <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/verify.yml?branch=main&label=CI%20verify&style=for-the-badge" alt="CI Verify Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/hardware-M5Stack%20StopWatch%20(ESP32--S3)-0f1b2e?style=for-the-badge" alt="M5Stack StopWatch ESP32-S3">
@@ -155,7 +155,7 @@ Public **M5Stack StopWatch (`m5stack-stopwatch-*`)** repositories showcasing thi
   <tr>
     <td width="440" align="center" valign="middle">
       <a href="https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor">
-        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor/main/04.%20Documentation/logo.png" alt="PIXELPOCKET COLOUR Virtual Pet Banner" width="420">
+        <img src="https://raw.githubusercontent.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor/main/04.%20Documentation/header-banner.png" alt="PIXELPOCKET COLOUR Virtual Pet Banner" width="420">
       </a>
     </td>
     <td valign="middle">
@@ -183,6 +183,10 @@ python tools/project.py upgrade --plan
 
 # Audit all public m5stack-stopwatch-* sibling repos at once
 python tools/project.py fleet --markdown
+
+# Mark repository or shared C152 hardware IN WORK while an agent session runs
+python tools/project.py lock --owner "codex" --note "active session" --github
+python tools/project.py unlock --github
 
 # Apply updates on a new branch via 3-way merge
 python tools/project.py upgrade --apply
@@ -226,7 +230,7 @@ flowchart LR
 
 #### Synced Agent Skills (`.agents/skills/` ↔ `.github/skills/`)
 
-See [04. Documentation/SKILLS.md](04.%20Documentation/SKILLS.md): [`stopwatch-project`](.agents/skills/stopwatch-project/SKILL.md) · [`maintain-project-docs`](.agents/skills/maintain-project-docs/SKILL.md) · [`boilerplate-upgrade`](.agents/skills/boilerplate-upgrade/SKILL.md) · [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) · [`stopwatch-device-bringup`](.agents/skills/stopwatch-device-bringup/SKILL.md) · [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) · [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) · [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) · [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md).
+See [04. Documentation/SKILLS.md](04.%20Documentation/SKILLS.md): [`stopwatch-project`](.agents/skills/stopwatch-project/SKILL.md) · [`maintain-project-docs`](.agents/skills/maintain-project-docs/SKILL.md) · [`boilerplate-upgrade`](.agents/skills/boilerplate-upgrade/SKILL.md) · [`boilerplate-contribute`](.agents/skills/boilerplate-contribute/SKILL.md) · [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) · [`stopwatch-device-bringup`](.agents/skills/stopwatch-device-bringup/SKILL.md) · [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) · [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) · [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) · [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md).
 
 </details>
 
@@ -279,7 +283,7 @@ Use the **official M5Stack repositories** below as primary technical references 
 
 This boilerplate follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) via Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases).
 
-- Current release: **[`v1.3.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.3.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
+- Current release: **[`v1.4.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.4.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
 
 ## License
 

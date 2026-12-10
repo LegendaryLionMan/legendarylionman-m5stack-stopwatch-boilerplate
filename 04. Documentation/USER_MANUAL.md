@@ -116,7 +116,9 @@ python tools/project.py fleet --markdown
 python tools/project.py upgrade --apply
 ```
 
-Derived projects that replace the starter firmware can define `"verification": [...]` and optional `"quick_reference": "path/to/card.html"` in `project-status.json` so `tools/project.py check` and `verify` work directly without forking `tools/project.py`.
+Derived projects that replace the starter firmware or keep legacy folder layouts can declare `"verification"`, `"quick_reference"`, `"companion_index"`, `"header_banner"`, `"qa_gallery_mode"`, `"extra_allowed_root_dirs"`, and `"extra_allowed_root_files"` in `project-status.json` so `tools/project.py check`, `verify`, and `test_hygiene.py` work without forking managed files.
+
+Before starting an LLM session or flashing shared C152 hardware, check and acquire the multi-LLM blocker (`python tools/project.py lock --owner "<agent>" --note "..." [--hardware] [--github]`), and release it with `python tools/project.py unlock`. To feed reusable C152 or tooling learnings back to the boilerplate, follow [`boilerplate-contribute`](../.agents/skills/boilerplate-contribute/SKILL.md).
 
 See [BOILERPLATE-UPGRADES.md](BOILERPLATE-UPGRADES.md) for the full contract and [PROJECTS.md](PROJECTS.md) for the public project registry.
 

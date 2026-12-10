@@ -211,8 +211,10 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "04. Documentation/PROJECTS.md",
                 "04. Documentation/BOILERPLATE-UPGRADES.md",
                 "04. Documentation/HARDWARE-PLAYBOOK.md",
+                ".gitattributes",
                 ".github/release.yml",
                 ".github/dependabot.yml",
+                ".github/ISSUE_TEMPLATE/boilerplate_learning.md",
                 ".github/workflows/release.yml",
                 ".github/workflows/pages.yml",
                 "03. Testing/host/test_hygiene.py",
@@ -226,6 +228,7 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "stopwatch-project",
                 "maintain-project-docs",
                 "boilerplate-upgrade",
+                "boilerplate-contribute",
                 "stopwatch-quick-reference",
                 "stopwatch-device-bringup",
                 "stopwatch-power-telemetry",
@@ -329,6 +332,14 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             project.write_status(checkout, status)
             shutil.copy2(ROOT / "tools" / "project.py", checkout / "tools" / "project.py")
             shutil.copy2(ROOT / "tools" / "boilerplate_upgrade.py", checkout / "tools" / "boilerplate_upgrade.py")
+            (checkout / ".github" / "ISSUE_TEMPLATE" / "boilerplate_learning.md").write_text(
+                (ROOT / ".github" / "ISSUE_TEMPLATE" / "boilerplate_learning.md").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            for root_dir in (".agents/skills", ".github/skills"):
+                dst = checkout / root_dir / "boilerplate-contribute" / "SKILL.md"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / root_dir / "boilerplate-contribute" / "SKILL.md", dst)
             loaded = project.check(checkout)
             self.assertTrue(project.uses_project_verification(loaded))
             with mock.patch.object(project.subprocess, "run") as run_mock:
@@ -397,3 +408,102 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             readme = (temp_root / "README.md").read_text(encoding="utf-8")
             self.assertIn("release-v1.3.0-", readme)
             self.assertIn("/releases/tag/v1.3.0", readme)
+
+    def test_multi_llm_lock_acquire_conflict_force_and_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            hw_lock = temp_root / "hw.lock.json"
+            locked = project.acquire_lock(temp_root, owner="codex", note="editing firmware", ttl_minutes=30)
+            self.assertEqual(locked["owner"], "codex")
+            with self.assertRaises(ValueError):
+                project.acquire_lock(temp_root, owner="claude", note="also editing")
+            forced = project.acquire_lock(temp_root, owner="claude", note="takeover", force=True)
+            self.assertEqual(forced["owner"], "claude")
+            res = project.release_lock(temp_root)
+            self.assertTrue(res["released"])
+
+            hw_res = project.acquire_lock(
+                temp_root, owner="gemini", note="flashing C152", hardware=True, hw_lock_path=hw_lock
+            )
+            self.assertEqual(hw_res["scope"], "hardware")
+            with self.assertRaises(ValueError):
+                project.acquire_lock(temp_root, owner="codex", hardware=True, hw_lock_path=hw_lock)
+            self.assertTrue(project.release_lock(temp_root, hardware=True, hw_lock_path=hw_lock)["released"])
+
+            # Expired lock should not block another agent.
+            expired_path = project.lock_file_path(temp_root, hardware=False)
+            expired_path.parent.mkdir(parents=True, exist_ok=True)
+            expired_path.write_text(
+                json.dumps({"owner": "old", "expires_at": "2020-01-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            reacquired = project.acquire_lock(temp_root, owner="new-agent", note="fresh session")
+            self.assertEqual(reacquired["owner"], "new-agent")
+
+    def test_legacy_layout_check_allows_optional_companion_and_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / "legacy"
+            _git(ROOT, "clone", "--quiet", str(ROOT), str(checkout))
+            shutil.rmtree(checkout / "02. Implementation" / "firmware")
+            shutil.rmtree(checkout / "03. Testing" / "companion")
+            (checkout / "companion" / "index.html").unlink()
+            card_path = checkout / "quick-reference.html"
+            card_path.write_text(
+                card_path.read_text(encoding="utf-8").replace('href="companion/index.html"', 'href="#usb"'),
+                encoding="utf-8",
+            )
+            (checkout / "04. Documentation" / "PROJECTS.md").unlink()
+            (checkout / "docs").mkdir()
+            shutil.copy2(ROOT / "04. Documentation" / "header-banner.png", checkout / "docs" / "legacy-banner.png")
+            (checkout / "04. Documentation" / "header-banner.png").unlink()
+            status = {
+                "name": "Legacy Watch",
+                "kind": "project",
+                "stage": "05",
+                "focus": "Shipped",
+                "companion_index": None,
+                "header_banner": "docs/legacy-banner.png",
+                "extra_allowed_root_dirs": ["docs"],
+                "qa_gallery_mode": "dials-only",
+                "boilerplate": {
+                    "repo": boilerplate_upgrade.DEFAULT_REPO,
+                    "version": "1.3.0",
+                    "revision": "a" * 40,
+                    "synced_at": "2026-12-10",
+                },
+                "verification": [
+                    {"name": "Host echo", "scope": "host", "command": ["python", "-c", "print('ok')"]},
+                ],
+            }
+            project.write_status(checkout, status)
+            for rel in ("tools/project.py", "tools/boilerplate_upgrade.py", ".github/ISSUE_TEMPLATE/boilerplate_learning.md"):
+                dst = checkout / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / rel, dst)
+            for root_dir in (".agents/skills", ".github/skills"):
+                dst = checkout / root_dir / "boilerplate-contribute" / "SKILL.md"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / root_dir / "boilerplate-contribute" / "SKILL.md", dst)
+            loaded = project.check(checkout)
+            self.assertIsNone(loaded["companion_index"])
+
+    def test_fleet_markdown_includes_in_work_column(self):
+        table = boilerplate_upgrade.format_fleet_markdown({
+            "latest_boilerplate_version": "1.4.0",
+            "repos": [
+                {
+                    "name": "m5stack-stopwatch-pixelpocketcolor",
+                    "app_release": "v2.2.0",
+                    "boilerplate_version": "1.2.0",
+                    "boilerplate_revision": "7e743ab",
+                    "stale_repo": False,
+                    "status": "update-available",
+                    "main_protected": True,
+                    "discussions": True,
+                    "pages": True,
+                    "in_work": ["#9: [IN WORK] UI pass (claude)"],
+                },
+            ],
+        })
+        self.assertIn("| In Work |", table)
+        self.assertIn("#9: [IN WORK] UI pass (claude)", table)
