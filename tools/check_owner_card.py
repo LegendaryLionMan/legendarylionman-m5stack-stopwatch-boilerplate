@@ -54,8 +54,8 @@ def main():
         parser.exit(1, f"Owner card check failed: {error}\n")
 
 
-def check_browser(quick_ref="quick-reference.html"):
-    card = ROOT / quick_ref
+def check_browser(quick_ref=None):
+    card = ROOT / (quick_ref or _owner_card_rel_path())
     chrome = browser_path()
     with tempfile.TemporaryDirectory(prefix="stopwatch-card-") as temp:
         directory = Path(temp)

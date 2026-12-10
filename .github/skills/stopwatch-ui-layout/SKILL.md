@@ -5,7 +5,7 @@ description: Design and optimize circular 468x468 LVGL 9.6 watch faces for M5Sta
 
 # StopWatch Circular UI & LVGL 9.6 Optimization
 
-Follow [Playbook Section 2](../../../04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) and [display_view.cpp](../../../02.%20Implementation/firmware/src/modules/display_view.cpp).
+Follow [Playbook Section 2](../../../04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) and the LVGL display view (`02. Implementation/firmware/src/modules/display_view.cpp` in starter projects).
 
 1. **Circular Safe-Area Geometry (`468×468`, `r = 234`)**:
    - Keep critical text, indicators, and touch buttons inside the inscribed safe area (`~330×330` centered, or `r <= 210` from `(234, 234)`). Keep interactive touch targets `>= 44×44 px` (or full curved bands along the bezel).
