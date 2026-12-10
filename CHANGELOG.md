@@ -4,6 +4,14 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+- Redact matched secret values in `tools/security_audit.py` findings (`"[redacted]"`) so CodeQL does not flag clear-text logging of sensitive regex matches.
+
+### Changed
+- Move `tools/embed_companion.py` from `managed` to `merge` in `tools/boilerplate-manifest.json` so derived apps with custom companion paths or version headers are 3-way merged cleanly during upgrades.
+
 ## [v1.4.1] - 2026-12-10
 
 ### Fixed
