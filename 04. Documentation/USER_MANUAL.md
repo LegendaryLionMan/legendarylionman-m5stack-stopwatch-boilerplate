@@ -120,7 +120,7 @@ Derived projects that replace the starter firmware or keep legacy folder layouts
 
 Before starting an LLM session or flashing shared C152 hardware, check and acquire the multi-LLM blocker (`python tools/project.py lock --owner "<agent>" --note "..." [--hardware] [--github]`), and release it with `python tools/project.py unlock`. To feed reusable C152 or tooling learnings back to the boilerplate, follow [`boilerplate-contribute`](../.agents/skills/boilerplate-contribute/SKILL.md).
 
-See [BOILERPLATE-UPGRADES.md](BOILERPLATE-UPGRADES.md) for the full contract and [PROJECTS.md](PROJECTS.md) for the public project registry.
+See [BOILERPLATE-UPGRADES.md](BOILERPLATE-UPGRADES.md) for the full contract and `04. Documentation/PROJECTS.md` on the upstream boilerplate for the public project registry.
 
 ---
 

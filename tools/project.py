@@ -94,6 +94,8 @@ def check_owner_card(root, quick_ref="quick-reference.html"):
         raise ValueError("The owner card needs controls and USB diagnostics sections.")
     for tag, reference in card.references:
         link = urlsplit(reference)
+        if link.scheme == "data":
+            continue
         if link.scheme or link.netloc:
             if tag != "a":
                 raise ValueError(f"The owner card needs a local asset for offline use: {reference}")
@@ -174,7 +176,7 @@ def check_skills_parity(root):
 
 
 TEMPLATE_ONLY_PREFIXES = (f"{FIRMWARE}/", "03. Testing/companion/")
-TEMPLATE_ONLY_FILES = {"04. Documentation/PROJECTS.md"}
+TEMPLATE_ONLY_FILES = {"04. Documentation/PROJECTS.md", ".github/workflows/release.yml"}
 
 
 def uses_project_verification(state):

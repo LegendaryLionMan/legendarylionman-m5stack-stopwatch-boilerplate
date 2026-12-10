@@ -192,6 +192,8 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             self.assertEqual(updated_status["boilerplate"]["revision"], rev_v110)
 
     def test_init_project_in_place_without_banner_render(self):
+        if project.read_status(ROOT).get("kind") != "template":
+            self.skipTest("Template-only generation test")
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "template-copy"
             _git(ROOT, "clone", "--quiet", str(ROOT), str(checkout))
@@ -279,16 +281,38 @@ class BoilerplateUpgradeTests(unittest.TestCase):
 
     def test_render_branding_dial_image_and_missing_error(self):
         cfg = render_branding.default_branding_config()
-        cfg["dial_image"] = "qa_screenshots/01_watch_idle.png"
-        html_out = render_branding.build_banner_html(cfg, base_dir=ROOT)
-        self.assertIn("data:image/png;base64,", html_out)
-        self.assertIn('class="dial-img"', html_out)
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            (temp_root / "qa_screenshots").mkdir()
+            (temp_root / "qa_screenshots" / "dial.png").write_bytes(
+                b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+            )
+            cfg["dial_image"] = "qa_screenshots/dial.png"
+            html_out = render_branding.build_banner_html(cfg, base_dir=temp_root)
+            self.assertIn("data:image/png;base64,", html_out)
+            self.assertIn('class="dial-img"', html_out)
 
-        cfg["dial_image"] = "qa_screenshots/does_not_exist.png"
-        with self.assertRaises(FileNotFoundError):
-            render_branding.build_banner_html(cfg, base_dir=ROOT)
+            cfg["dial_image"] = "qa_screenshots/does_not_exist.png"
+            with self.assertRaises(FileNotFoundError):
+                render_branding.build_banner_html(cfg, base_dir=temp_root)
+
+    def test_check_owner_card_allows_offline_data_uris(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            (temp_root / "quick-reference.html").write_text(
+                '<!doctype html><html><head>'
+                '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'/>">'
+                '</head><body>'
+                '<img src="data:image/png;base64,iVBORw0KGgo=" alt="dial">'
+                '<h2 id="controls">Controls</h2><h2 id="usb">USB</h2>'
+                '</body></html>',
+                encoding="utf-8",
+            )
+            project.check_owner_card(temp_root)
 
     def test_derived_project_custom_verification_and_quick_reference(self):
+        if project.read_status(ROOT).get("kind") != "template":
+            self.skipTest("Template-only derived checkout test")
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "derived"
             _git(ROOT, "clone", "--quiet", str(ROOT), str(checkout))
@@ -398,8 +422,19 @@ class BoilerplateUpgradeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             temp_root = Path(tmp)
             (temp_root / "tools").mkdir()
-            shutil.copy2(ROOT / "tools" / "branding.json", temp_root / "tools" / "branding.json")
-            shutil.copy2(ROOT / "README.md", temp_root / "README.md")
+            (temp_root / "tools" / "branding.json").write_text(
+                json.dumps({
+                    "version": "1.0.0",
+                    "pills": [{"label": "v1.0.0 · MIT", "tone": "gold"}],
+                }),
+                encoding="utf-8",
+            )
+            (temp_root / "README.md").write_text(
+                '<a href="https://example.invalid/releases/tag/v1.0.0">'
+                '<img src="https://img.shields.io/badge/release-v1.0.0-f0c53c?style=for-the-badge"></a>\n'
+                'Current release: [`v1.0.0`](https://example.invalid/releases/tag/v1.0.0)\n',
+                encoding="utf-8",
+            )
             res = project.bump_version(temp_root, "v1.3.0", skip_banner=True)
             self.assertEqual(res["version"], "1.3.0")
             branding = json.loads((temp_root / "tools" / "branding.json").read_text(encoding="utf-8"))
@@ -441,6 +476,8 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             self.assertEqual(reacquired["owner"], "new-agent")
 
     def test_legacy_layout_check_allows_optional_companion_and_header(self):
+        if project.read_status(ROOT).get("kind") != "template":
+            self.skipTest("Template-only legacy layout check")
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "legacy"
             _git(ROOT, "clone", "--quiet", str(ROOT), str(checkout))

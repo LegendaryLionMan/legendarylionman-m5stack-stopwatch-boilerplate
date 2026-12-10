@@ -4,6 +4,15 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.4.1] - 2026-12-10
+
+### Fixed
+- **Offline `data:` URIs in `check_owner_card()`**: Allow inline `data:image/svg+xml` favicons and embedded `data:image/png` images in `quick-reference.html` without requiring external files.
+- **Derived-Project `check()` & Host Tests**: Treat `.github/workflows/release.yml` as template-only when `project-status.json` defines `verification`, guard template-only tests in `test_boilerplate_upgrade.py`, make `test_render_branding_dial_image_and_missing_error` and `test_bump_version_updates_branding_and_readme` self-contained, and remove template-only relative file links from managed docs/skills so derived layouts pass `test_markdown_internal_links_and_anchors_resolve`.
+
+### Upgrade notes for derived projects
+- Pull `tools/project.py`, `03. Testing/host/test_boilerplate_upgrade.py`, `04. Documentation/USER_MANUAL.md`, and the updated `.agents/skills/` ↔ `.github/skills/` entries (`v1.4.1`) cleanly without forking.
+
 ## [v1.4.0] - 2026-12-10
 
 ### Added
