@@ -4,6 +4,23 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.7.0] - 2026-12-11
+
+### Added
+- **Full-Stack Documentation Portal (`04. Documentation/STACK-REFERENCE.md`)**: Curated references for `https://lvgl.io/docs/open`, `https://docs.m5stack.com/en/core/StopWatch`, ESP32-S3 Datasheet/TRM/ESP-IDF/ESP-DSP/ULP-RISC-V/NimBLE/ESP-NOW, ArduinoJson v7.4, and ESP Web Tools, alongside complete C152 QSPI/I²C/I²S/Button/Grove pinmaps, `M5PM1` `L0`/`L1`/`L2`/`L3A` power tiers, the early `v1.0` `BAT` sticker warning, and the `16 MB` partition table.
+- **One-Click GitHub Pages Web Flasher (`tools/build_pages_hub.py` + `.github/workflows/pages.yml`)**: Automatically downloads `*-merged.bin` assets from GitHub Releases and stages same-origin `ESP32-S3` ESP Web Tools `manifest*.json` files + a profile-selectable `<esp-web-install-button>` on the Owner Hub (keeping `quick-reference.html` and `companion/index.html` zero-CDN).
+- **Physical C152 Verification Evidence (`03. Testing/TESTING.md`)**: Logged full 5-firmware `v1.6.0` hardware flash, `[power]` telemetry, `SW1` NVS reboot persistence, and `2 MiB` backup/restore evidence on `COM5`.
+- **Host Test Coverage (`03. Testing/host/test_stack_tools.py`)**: Tests ESP Web Tools Pages staging, custom sibling layouts, `esptool v4`/`v5` reset CLI flags, and `STACK-REFERENCE.md` / `stopwatch-ui-layout` doc coverage.
+
+### Changed
+- **LVGL 9.6 ESP32 Driver (`02. Implementation/firmware/src/modules/display_esp32.cpp`)**: Enabled dual `468 × 48` OPI PSRAM partial buffers (`buffer_a`, `buffer_b`) and registered a global `LV_EVENT_INVALIDATE_AREA` rounder callback aligning dirty rects to even `CO5300` coordinates (`x1 &= ~1`, `y1 &= ~1`, `x2 |= 1`, `y2 |= 1`).
+- **`tools/bench_hw.py` (`esptool v5` + Windows USB-Serial/JTAG)**: Selects kebab-case (`no-reset`, `watchdog-reset`, `read-mac`) for `esptool >= 5`, avoids accidental DTR/RTS glitches on open, and gracefully polls `COM` re-enumeration after `"Hard resetting with a watchdog"` disconnects on Windows.
+- **Docs & Mirrored Skills**: Updated `AGENTS.md`, `04. Documentation/HARDWARE-PLAYBOOK.md`, `04. Documentation/M5STACK-ECOSYSTEM.md`, `04. Documentation/SKILLS.md`, and mirrored `.agents/skills/` ↔ `.github/skills/` (`stopwatch-ui-layout`, `stopwatch-power-telemetry`, `stopwatch-sensors-audio`, `stopwatch-device-bringup`).
+
+### Upgrade notes for derived projects
+- Automatic via `project.py upgrade --apply`: installs `04. Documentation/STACK-REFERENCE.md`, updated `HARDWARE-PLAYBOOK.md` / `M5STACK-ECOSYSTEM.md` / `SKILLS.md` / skills, `tools/build_pages_hub.py`, `tools/bench_hw.py`, and `.github/workflows/pages.yml` (`ESP Web Tools` browser flasher triggered on release).
+- If your derived LVGL firmware uses single-buffer `lv_display_set_buffers` or manual per-widget CO5300 coordinate rounding, adopt dual PSRAM buffers + an `LV_EVENT_INVALIDATE_AREA` rounder callback (`display_esp32.cpp`) for lower flush overhead.
+
 ## [v1.6.0] - 2026-12-10
 
 ### Added

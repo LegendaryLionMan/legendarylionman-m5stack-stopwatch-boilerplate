@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.6.0"><img src="https://img.shields.io/badge/release-v1.6.0-f0c53c?style=for-the-badge" alt="Release v1.6.0"></a>
+  <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.7.0"><img src="https://img.shields.io/badge/release-v1.7.0-f0c53c?style=for-the-badge" alt="Release v1.7.0"></a>
   <a href="https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/verify.yml?branch=main&label=CI%20verify&style=for-the-badge" alt="CI Verify Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/hardware-M5Stack%20StopWatch%20(ESP32--S3)-0f1b2e?style=for-the-badge" alt="M5Stack StopWatch ESP32-S3">
@@ -214,17 +214,17 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Lifecycle (`00`–`05`)** | [`project-status.json`](project-status.json), [`REQUIREMENTS.md`](00.%20Requirements/REQUIREMENTS.md), [`PLAN.md`](01.%20Planning/PLAN.md), [`02. Implementation/`](02.%20Implementation/README.md), [`TESTING.md`](03.%20Testing/TESTING.md), [`DEVELOPMENT.md`](04.%20Documentation/DEVELOPMENT.md), [`RELEASE.md`](05.%20Go-Live/RELEASE.md) | Stage tracking, stable requirement IDs, architecture boundaries, evidence &amp; bug log, release checklist |
 | **Multi-Harness Governance** | [`AGENTS.md`](AGENTS.md), [`STRUCTURE-POLICY.md`](04.%20Documentation/STRUCTURE-POLICY.md), [`CLAUDE.md`](CLAUDE.md), [`GEMINI.md`](GEMINI.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Single canonical rulebook + thin harness pointers + root-tidiness allowlist (`AP1–AP6`) |
-| **Branding, QA &amp; Tooling** | [`tools/project.py`](tools/project.py), [`render_branding.py`](tools/render_branding.py), [`qa_capture.py`](tools/qa_capture.py), [`bench_hw.py`](tools/bench_hw.py), [`release_package.py`](tools/release_package.py), [`boilerplate_upgrade.py`](tools/boilerplate_upgrade.py), [`security_audit.py`](tools/security_audit.py) | `init`/`new`/`sync-github`, `2240×720` banner + social preview, 6-shot QA, COM bench, `.bin` packaging, 3-way upgrades |
-| **Firmware &amp; Playbook** | [`02. Implementation/firmware/`](02.%20Implementation/firmware/), [`platformio.ini`](platformio.ini), [`HARDWARE-PLAYBOOK.md`](04.%20Documentation/HARDWARE-PLAYBOOK.md) | Portable C++ stopwatch core isolated from `M5IOE1`/`CO5300`/`M5PM1` hardware adapters + harvested C152 optimizations |
+| **Branding, QA &amp; Tooling** | [`tools/project.py`](tools/project.py), [`render_branding.py`](tools/render_branding.py), [`qa_capture.py`](tools/qa_capture.py), [`build_pages_hub.py`](tools/build_pages_hub.py), [`bench_hw.py`](tools/bench_hw.py), [`release_package.py`](tools/release_package.py), [`boilerplate_upgrade.py`](tools/boilerplate_upgrade.py), [`security_audit.py`](tools/security_audit.py) | `init`/`new`/`sync-github`, `2240×720` banner + social preview, 6-shot QA, Pages ESP Web Tools flasher, COM bench, `.bin` packaging, 3-way upgrades |
+| **Firmware &amp; Stack Docs** | [`02. Implementation/firmware/`](02.%20Implementation/firmware/), [`platformio.ini`](platformio.ini), [`HARDWARE-PLAYBOOK.md`](04.%20Documentation/HARDWARE-PLAYBOOK.md), [`STACK-REFERENCE.md`](04.%20Documentation/STACK-REFERENCE.md) | Portable C++ stopwatch core isolated from `M5IOE1`/`CO5300`/`M5PM1` hardware adapters, full C152 pinmap/power/partitions, and [`lvgl.io/docs/open`](https://lvgl.io/docs/open) guide |
 | **Owner Card &amp; Companion** | [`quick-reference.html`](quick-reference.html), [`companion/index.html`](companion/index.html) | Casio-grade printable owner card + offline Web Serial &amp; SoftAP (`192.168.4.1`) setup companion |
 
 #### Build Your Next Feature (Quick Router)
 
 | Feature Goal | Synced Skill | Playbook &amp; Reference Implementations |
 | :--- | :--- | :--- |
-| **Circular `468×468` LVGL UI &amp; `~49 FPS` Partial Redraws** | [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) | [Playbook §2](04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) |
+| **Circular `468×468` LVGL UI &amp; `~49 FPS` Partial Redraws** | [`stopwatch-ui-layout`](.agents/skills/stopwatch-ui-layout/SKILL.md) | [`lvgl.io/docs/open`](https://lvgl.io/docs/open) · [Playbook §2](04.%20Documentation/HARDWARE-PLAYBOOK.md#2-lvgl-96--m5gfx-performance-rules) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [M5StopWatch-Flux](https://github.com/robustonian/M5StopWatch-Flux) |
 | **Power Telemetry, `80/240 MHz` Scaling &amp; USB-Safe Sleep** | [`stopwatch-power-telemetry`](.agents/skills/stopwatch-power-telemetry/SKILL.md) | [Playbook §3](04.%20Documentation/HARDWARE-PLAYBOOK.md#3-cpu-scaling-zero-lag-input--usb-safe-sleep) · [M5StopWatch-PowerDemo](https://github.com/m5stack/M5StopWatch-PowerDemo) |
-| **`BMI270` IMU Gestures, `M5IOE1` Haptics &amp; `ES8311` Audio** | [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) | [Playbook §4](04.%20Documentation/HARDWARE-PLAYBOOK.md#4-radios-audio-es8311--usb-serial-invariants) · [ampwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch) · [pixelpocketcolor](https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor) · [M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) |
+| **`BMI270` IMU Gestures, `M5IOE1` Haptics &amp; `ES8311` Audio** | [`stopwatch-sensors-audio`](.agents/skills/stopwatch-sensors-audio/SKILL.md) | [Playbook §4](04.%20Documentation/HARDWARE-PLAYBOOK.md#4-compute-radios-audio-es8311--usb-serial-invariants) · [ampwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-ampwatch) · [pixelpocketcolor](https://github.com/LegendaryLionMan/m5stack-stopwatch-pixelpocketcolor) · [M5StopWatch-UserDemo](https://github.com/m5stack/M5StopWatch-UserDemo) |
 | **NVS Persistence, Secret Safety &amp; 3-Strike Safe Mode** | [`stopwatch-storage-safemode`](.agents/skills/stopwatch-storage-safemode/SKILL.md) | [Playbook §5](04.%20Documentation/HARDWARE-PLAYBOOK.md#5-storage-crash-guard--hardware-bench-workflow) · [casio](https://github.com/LegendaryLionMan/m5stack-stopwatch-casio) · [bearwatch](https://github.com/LegendaryLionMan/m5stack-stopwatch-bearwatch) |
 | **Owner Card, SVG Screen Map &amp; Web Serial/SoftAP Hub** | [`stopwatch-quick-reference`](.agents/skills/stopwatch-quick-reference/SKILL.md) | [`quick-reference.html`](quick-reference.html) · [`companion/index.html`](companion/index.html) |
 
@@ -283,7 +283,7 @@ Use the **official M5Stack repositories** below as primary technical references 
 
 This boilerplate follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`) via Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases).
 
-- Current release: **[`v1.6.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.6.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
+- Current release: **[`v1.7.0`](https://github.com/LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate/releases/tag/v1.7.0)** — see [`CHANGELOG.md`](CHANGELOG.md) (including `Upgrade notes for derived projects`).
 
 ## License
 
