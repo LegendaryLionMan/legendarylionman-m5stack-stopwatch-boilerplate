@@ -3,6 +3,8 @@
 
 #include <Arduino.h>
 #include <M5Unified.h>
+#include <algorithm>
+#include <cstdint>
 #include <esp_heap_caps.h>
 
 namespace stopwatch_lvgl {
@@ -30,6 +32,18 @@ void flush(lv_display_t* display, const lv_area_t* area, std::uint8_t* pixels) {
     lv_display_flush_ready(display);
 }
 
+void round_area_cb(lv_event_t* event) {
+    auto* display = static_cast<lv_display_t*>(lv_event_get_current_target(event));
+    auto* area = static_cast<lv_area_t*>(lv_event_get_param(event));
+    if (!display || !area) return;
+    const int32_t max_x = lv_display_get_horizontal_resolution(display) - 1;
+    const int32_t max_y = lv_display_get_vertical_resolution(display) - 1;
+    area->x1 = area->x1 & ~1;
+    area->y1 = area->y1 & ~1;
+    area->x2 = std::min<int32_t>(area->x2 | 1, max_x);
+    area->y2 = std::min<int32_t>(area->y2 | 1, max_y);
+}
+
 void read_touch(lv_indev_t*, lv_indev_data_t* data) {
     const auto& touch = M5.Touch.getDetail();
     if (touch.isPressed()) {
@@ -55,20 +69,25 @@ bool begin() {
         return false;
     }
     const auto bytes = lv_draw_buf_width_to_stride(width, LV_COLOR_FORMAT_RGB565) * kBufferRows;
-    auto* buffer = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!buffer) {
+    auto* buffer_a = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    auto* buffer_b = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!buffer_a || !buffer_b) {
+        if (buffer_a) heap_caps_free(buffer_a);
+        if (buffer_b) heap_caps_free(buffer_b);
         lv_display_delete(display);
-        Serial.println("StopWatch LVGL: could not allocate PSRAM display buffer");
+        Serial.println("StopWatch LVGL: could not allocate PSRAM display buffers");
         return false;
     }
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_buffers(display, buffer, nullptr, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_buffers(display, buffer_a, buffer_b, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(display, flush);
+    lv_display_add_event_cb(display, round_area_cb, LV_EVENT_INVALIDATE_AREA, nullptr);
 
     auto* touch = lv_indev_create();
     if (!touch) {
         lv_display_delete(display);
-        heap_caps_free(buffer);
+        heap_caps_free(buffer_a);
+        heap_caps_free(buffer_b);
         Serial.println("StopWatch LVGL: could not create touch input");
         return false;
     }
