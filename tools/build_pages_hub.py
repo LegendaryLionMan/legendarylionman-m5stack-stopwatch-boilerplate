@@ -81,7 +81,8 @@ def build_pages_hub(
     default_version = str(branding.get("version") or "1.0.0").lstrip("v")
 
     quick_rel = str(status.get("quick_reference") or "quick-reference.html").strip() or "quick-reference.html"
-    companion_rel = str(status.get("companion_index") or "companion/index.html").strip() or "companion/index.html"
+    companion_raw = status.get("companion_index", "companion/index.html")
+    companion_rel = str(companion_raw).strip() if companion_raw else ""
     banner_rel = str(status.get("header_banner") or "04. Documentation/header-banner.png").strip() or "04. Documentation/header-banner.png"
 
     if out_dir.exists():
@@ -89,7 +90,7 @@ def build_pages_hub(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     has_quick = _copy_if_present(root / quick_rel, out_dir / quick_rel)
-    has_companion = _copy_if_present(root / companion_rel, out_dir / companion_rel)
+    has_companion = bool(companion_rel) and _copy_if_present(root / companion_rel, out_dir / companion_rel)
     has_banner = _copy_if_present(root / banner_rel, out_dir / banner_rel)
     _copy_if_present(root / "04. Documentation" / "DEVELOPMENT.md", out_dir / "04. Documentation" / "DEVELOPMENT.md")
 

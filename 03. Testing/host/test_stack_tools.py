@@ -26,10 +26,15 @@ class StackToolsTests(unittest.TestCase):
             (fw_dir / "m5stack-stopwatch-lvgl-v1.7.0-merged.bin").write_bytes(b"lvgl-bin")
             out_dir = tmp_path / "site"
 
+            status_file = ROOT / "project-status.json"
+            status_data = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
+            comp_raw = status_data.get("companion_index", "companion/index.html")
+            expected_companion = bool(comp_raw) and (ROOT / str(comp_raw)).is_file()
+
             summary = build_pages_hub.build_pages_hub(ROOT, out_dir, firmware_dir=fw_dir)
             self.assertTrue(summary["has_web_flasher"])
             self.assertTrue(summary["has_quick_reference"])
-            self.assertTrue(summary["has_companion"])
+            self.assertEqual(summary["has_companion"], expected_companion)
             self.assertTrue(summary["has_banner"])
             self.assertTrue((out_dir / "manifest.json").is_file())
             self.assertTrue((out_dir / "manifest-m5stack-stopwatch-lvgl.json").is_file())

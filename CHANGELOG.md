@@ -4,6 +4,15 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [v1.7.1] - 2026-12-15
+
+### Fixed
+- **Derived-Repo Compatibility in `tools/build_pages_hub.py`, `test_stack_tools.py`, and `.github/workflows/pages.yml`**: Honor explicit `"companion_index": null` in `project-status.json` when staging GitHub Pages and running `test_build_pages_hub_stages_web_flasher_manifests`, and watch `docs/header-banner*.png` for sibling custom banner filenames (`docs/header-banner-trend.png`).
+- **Windows Browser Resilience in `tools/check_owner_card.py`**: Fall back cleanly to headless Playwright (`playwright.sync_api`) when Chrome/Edge `--dump-dom` returns empty stdout while a desktop browser session is open, and use `ignore_cleanup_errors=True` for Windows Crashpad temp locks.
+
+### Upgrade notes for derived projects
+- Automatic via `project.py upgrade --apply`: installs updated `tools/build_pages_hub.py`, `tools/check_owner_card.py`, `03. Testing/host/test_stack_tools.py`, and `.github/workflows/pages.yml` cleanly on both companion-enabled apps and `companion_index: null` apps.
+
 ## [v1.7.0] - 2026-12-11
 
 ### Added
