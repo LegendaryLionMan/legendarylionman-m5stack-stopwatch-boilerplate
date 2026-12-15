@@ -9,7 +9,7 @@ on:
       - "tools/branding.json"
       - "tools/build_pages_hub.py"
       - "04. Documentation/header-banner.png"
-      - "docs/header-banner.png"
+      - "docs/header-banner*.png"
       - "04. Documentation/DEVELOPMENT.md"
       - "project-status.json"
       - ".github/workflows/pages.yml"
