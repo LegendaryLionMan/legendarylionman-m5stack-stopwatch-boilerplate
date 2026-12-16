@@ -4,6 +4,17 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Unified Release-on-Merge (`.github/workflows/auto-release.yml`, `tools/auto_release.py`, `tools/release.json`)**: Automatically bumps `tools/branding.json`, `README.md`, `CHANGELOG.md`, and re-renders `04. Documentation/header-banner.png` after PRs merge into `main` (1–4 PRs → patch, 5+ → minor; major manual-only), guarded by `auto_release.py guard` in `verify.yml` using `RELEASE_TOKEN`.
+- **Blocking Release Security Gate, Credentials Check & `.gitignore` Verification (`tools/security_gate.py`, `.github/workflows/security-scan.yml`)**: Blocks Critical/High findings on every release before packaging firmware (`release.yml` `security-gate` job), checks `watch_config.h`/credentials/unsafe C/SoftAP auth/offline companion CDNs, verifies mandatory `.gitignore` patterns and absence of tracked ignored files, supports time-boxed `.security-ignore.json` waivers, and publishes `SECURITY-REPORT-<tag>.md`, CycloneDX 1.5 SBOM (`sbom-<tag>.cdx.json`), and SLSA provenance attestation (`actions/attest-build-provenance`).
+- **Opt-In Dependency Check & ESP32-S3 Firmware Budget (`tools/deps_check.py`, `tools/deps-policy.json`, `tools/firmware_budget.py`, `.github/workflows/{deps-check,dependency-review}.yml`)**: Weekly report-only dependency & license checks by default (`"auto_pr": false`, Dependabot `open-pull-requests-limit: 0`), Flash/DRAM budget scorecard in `verify.yml` and `release.yml`, Fleet Security Center columns in `tools/boilerplate_upgrade.py`, `sync-github --enable-security` in `tools/project.py`, hardened `.gitignore`, and synced `security-and-deps` skill.
+
+### Upgrade notes for derived projects
+- Automatic via `project.py upgrade --apply`: installs `tools/security_gate.py`, `tools/deps_check.py`, `tools/auto_release.py`, `tools/firmware_budget.py`, `.github/workflows/{auto-release,security-scan,deps-check,dependency-review,fleet-check}.yml`, `.github/dependabot.yml`, `03. Testing/host/**`, and mirrored `security-and-deps` skill.
+- Add project-owned `tools/release.json` and `tools/deps-policy.json` (`"auto_pr": false`), merge hardened `.gitignore`, `verify.yml` (PR version guard), and `release.yml`, configure `RELEASE_TOKEN`, and run `python tools/project.py sync-github --enable-security`.
+
 ## [v1.7.1] - 2026-12-15
 
 ### Fixed
