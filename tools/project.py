@@ -119,16 +119,14 @@ def read_status(root):
     ):
         raise ValueError(f"Invalid project fields in {STATUS_FILE}.")
     if state["kind"] == "project":
-        lineage = state.get("boilerplate")
+        lineage_block = state.get("boilerplate")
+        parsed_lineage = boilerplate_upgrade.read_lineage(state) if lineage_block is not None else None
         rev_candidates = [state.get("template_revision")]
-        if lineage is not None:
-            if not isinstance(lineage, dict):
+        if lineage_block is not None:
+            if parsed_lineage is None or not parsed_lineage.get("version"):
                 raise ValueError(f"Invalid 'boilerplate' block in {STATUS_FILE}.")
-            for key in ("repo", "version", "revision", "synced_at"):
-                if not isinstance(lineage.get(key), str) or not lineage[key].strip():
-                    raise ValueError(f"Missing boilerplate.{key} in {STATUS_FILE}.")
-            boilerplate_upgrade.parse_semver(lineage["version"])
-            rev_candidates.append(lineage.get("revision"))
+            boilerplate_upgrade.parse_semver(parsed_lineage["version"])
+            rev_candidates.append(parsed_lineage.get("revision"))
         valid_revs = [
             r for r in rev_candidates
             if isinstance(r, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", r)
@@ -883,10 +881,11 @@ def show_status(state, root=ROOT, *, offline=False, remote_url=None):
     print(f"Stage: {document.split('/')[0]}")
     print(f"Focus: {state['focus']}")
     print(f"Read: {document}")
-    if isinstance(state.get("boilerplate"), dict):
-        bp = state["boilerplate"]
-        short_rev = str(bp.get("revision", ""))[:10]
-        print(f"Boilerplate: {bp.get('repo')} v{bp.get('version')} ({short_rev}, synced {bp.get('synced_at')})")
+    parsed_lineage = boilerplate_upgrade.read_lineage(state) if isinstance(state, dict) else None
+    if parsed_lineage and parsed_lineage.get("version"):
+        short_rev = str(parsed_lineage.get("revision") or "")[:10]
+        sync_note = f", synced {parsed_lineage['synced_at']}" if parsed_lineage.get("synced_at") else ""
+        print(f"Boilerplate: {parsed_lineage['repo']} v{parsed_lineage['version']} ({short_rev}{sync_note})")
     elif "template_revision" in state:
         print(f"Template revision: {state['template_revision']}")
     for label, info in lock_status_summary(Path(root)).items():
@@ -1170,10 +1169,10 @@ def doctor_report(root=ROOT, *, offline=False, remote_url=None):
     node = shutil.which("node")
 
     stale_boilerplate_repo = None
-    if isinstance(state, dict) and isinstance(state.get("boilerplate"), dict):
-        recorded_repo = str(state["boilerplate"].get("repo") or "").strip()
-        if recorded_repo and boilerplate_upgrade.canonical_repo(recorded_repo) != recorded_repo:
-            stale_boilerplate_repo = recorded_repo
+    if isinstance(state, dict):
+        parsed_lineage = boilerplate_upgrade.read_lineage(state)
+        if parsed_lineage and parsed_lineage.get("stale_repo"):
+            stale_boilerplate_repo = parsed_lineage.get("recorded_repo")
 
     return {
         "root": str(root),
