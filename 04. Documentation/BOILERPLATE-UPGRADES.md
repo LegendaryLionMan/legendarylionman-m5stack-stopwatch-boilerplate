@@ -33,6 +33,8 @@ Every project initialized from a boilerplate (`kind == "project"`) records a `bo
 
 `template_revision` is retained alongside `boilerplate` for backward compatibility with older tooling.
 
+For multi-boilerplate repositories (such as apps combining both WebApp and StopWatch boilerplates), `boilerplate` MAY also be a JSON list of entries, and `read_lineage()` also accepts Portuguese field spellings (`repositorio`, `versao`, `revisao`, `sincronizado_em`) with optional `v`-prefixed versions. `write_lineage()` (used by `adopt` and `upgrade --apply`) rewrites only the matching repository's entry in standard English form (`repo`, `version`, `revision`, `synced_at`) while preserving all other entries in the list intact.
+
 ---
 
 ## 2. Manifest Format (`tools/boilerplate-manifest.json`)
@@ -90,8 +92,8 @@ Every compliant boilerplate exposes these commands (here via `python tools/proje
 | `bump <X.Y.Z> [--skip-banner]` | Sync a SemVer version atomically across `tools/branding.json`, `README.md`, and `04. Documentation/header-banner.png`. |
 | `lock [--status \| --owner <name>] [--note <text>] [--ttl 120] [--hardware] [--github]` | Acquire or inspect an active "In Work" blocker for the local repo (`.tmp/llm.lock.json`), shared C152 hardware (`~/.stopwatch-hw.lock.json`), and optional GitHub `in-work` issue so parallel LLMs do not collide. Release with `unlock`. |
 | `upgrade --check [--to vX.Y.Z]` | Print `CHANGELOG.md` entries and `Upgrade notes for derived projects` between recorded and target versions. |
-| `upgrade --plan [--to vX.Y.Z]` | Fetch upstream tags and list diff paths grouped by `managed`, `merge`, `project_owned (skipped)`, and `unclassified (skipped)`. |
-| `upgrade --apply [--to vX.Y.Z] [--branch <name>] [--managed-only]` | Require a clean working tree, branch from current HEAD, apply a restricted binary patch (`managed` + optional `merge`) via `git apply --3way`, update `project-status.json` on clean apply, and print verification + PR steps. |
+| `upgrade --plan [--to vX.Y.Z]` | Fetch upstream tags and `main` into namespaced `refs/boilerplate/tags/*` / `refs/boilerplate/main` (without touching project `refs/tags/*`), prefer recorded `revision` as baseline, and list diff paths grouped by `managed`, `merge`, `project_owned (skipped)`, and `unclassified (skipped)`. |
+| `upgrade --apply [--to vX.Y.Z] [--branch <name>] [--managed-only]` | Require a clean working tree, branch from current HEAD, apply a restricted binary patch (`managed` + optional `merge`) via `git apply --3way`, update the matching `boilerplate` entry in `project-status.json` on clean apply (preserving other list entries if present), and print verification + PR steps. |
 
 ---
 
