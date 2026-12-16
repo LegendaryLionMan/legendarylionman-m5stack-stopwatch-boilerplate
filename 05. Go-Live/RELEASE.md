@@ -1,12 +1,22 @@
 # GitHub and release checklist
 
+## 0. One-Time GitHub Setup (`RELEASE_TOKEN` & Security)
+
+- Add the fine-grained personal access token secret **`RELEASE_TOKEN`** (Contents, Pull requests, and Workflows: read and write) in **Settings → Secrets and variables → Actions** (or `gh secret set RELEASE_TOKEN`) so `auto-release.yml` opens `release/vX.Y.Z` pull requests whose checks run automatically. Never paste or ask for the token in chat.
+- Enable **Dependabot alerts**, **Dependabot security updates**, **Secret scanning**, **Push protection**, and **CodeQL** across the repo via `python tools/project.py sync-github --enable-discussions --enable-security --protect-main`.
+
 ## Repository setup
 
 - [ ] Confirm the Git author, default branch, repository name, owner, and visibility.
-- [ ] Review tracked files, local config exclusions, `python tools/security_audit.py` (0 findings), and `.agents/skills/` ↔ `.github/skills/` parity.
+- [ ] Review tracked files, local config exclusions, `python tools/security_audit.py` (0 findings), `python tools/security_gate.py --profile stopwatch --offline --fail-on high`, and `.agents/skills/` ↔ `.github/skills/` parity.
 - [ ] Confirm the license: default `LICENSE` is MIT; if the project uses another license or third-party notices, explicitly state it and replace `LICENSE` before public distribution.
-- [ ] Attach the selected GitHub remote, verify visibility and push targets, and use the [Git workflow](../04.%20Documentation/GIT-WORKFLOW.md). When available, protect `main` by requiring a pull request and the `merge-ready` check.
-- [ ] Open a PR with requirement IDs, verification evidence, known gaps, and documentation changes.
+- [ ] Attach the selected GitHub remote, verify visibility and push targets, and use the [Git workflow](../04.%20Documentation/GIT-WORKFLOW.md). Protect `main` by requiring pull requests and the `merge-ready` check.
+- [ ] Open a PR with changes described under `## [Unreleased]` in `CHANGELOG.md` (do **not** manually bump versions — `verify.yml` enforces `tools/auto_release.py guard`).
+
+## Release on Merge & Blocking Security Gate
+
+- Every PR merged into `main` triggers `.github/workflows/auto-release.yml` + `tools/auto_release.py` (1–4 PRs → patch, 5+ PRs → minor; major only via manual dispatch `bump: major`), updating `tools/branding.json`, `README.md`, `CHANGELOG.md`, and re-rendering `04. Documentation/header-banner.png` via `tools/release.json`.
+- Merged release PRs tag `vX.Y.Z` and dispatch `.github/workflows/release.yml` (`verify-tag` → blocking `security-gate` → `package-firmware` + `firmware_budget.py` → `publish`), attaching firmware assets, `SECURITY-REPORT-<tag>.md`, CycloneDX SBOM (`sbom-<tag>.cdx.json`), and SLSA provenance (`actions/attest-build-provenance`), then triggering `pages.yml` for the GitHub Pages Web Flasher.
 
 ## Firmware distribution
 

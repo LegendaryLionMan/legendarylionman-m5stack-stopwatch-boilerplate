@@ -31,14 +31,14 @@ This policy keeps **M5Stack StopWatch** repositories organized when multiple hum
 ├── 05. Go-Live/                        # RELEASE.md (firmware packaging, SemVer & GitHub Release checklist)
 │
 ├── companion/                          # Single-source HTML setup companion (Web Serial & hotspot AP)
-├── tools/                              # project.py, render_branding.py, branding.json, qa_capture.py, bench_hw.py, release_package.py, boilerplate_upgrade.py, boilerplate-manifest.json, lvgl_replay.py, check_owner_card.py, embed_companion.py, security_audit.py
+├── tools/                              # project.py, security_gate.py, deps_check.py, auto_release.py, release.json, deps-policy.json, firmware_budget.py, render_branding.py, branding.json, qa_capture.py, bench_hw.py, release_package.py, boilerplate_upgrade.py, boilerplate-manifest.json, lvgl_replay.py, check_owner_card.py, embed_companion.py, security_audit.py
 ├── .agents/skills/<name>/SKILL.md      # Agent skills (Antigravity / Codex / generic agents)
 ├── .github/
 │   ├── copilot-instructions.md         # Thin pointer -> AGENTS.md (GitHub Copilot)
 │   ├── skills/<name>/SKILL.md          # Byte-identical mirror of .agents/skills/
-│   ├── workflows/                      # verify.yml, release.yml (v* firmware .bin packaging), pages.yml (Owner Hub)
+│   ├── workflows/                      # verify.yml, auto-release.yml, release.yml (tag-verified + security-gate + firmware), security-scan.yml, deps-check.yml, dependency-review.yml, fleet-check.yml, pages.yml
 │   ├── release.yml                     # Auto-categorized GitHub Release notes
-│   ├── dependabot.yml                  # Weekly GitHub Actions & companion npm updates
+│   ├── dependabot.yml                  # Cooldown-guarded alerts / opt-in PRs (`open-pull-requests-limit: 0`)
 │   ├── CONTRIBUTING.md                 # Contributor setup & PR workflow
 │   ├── pull_request_template.md        # PR verification checklist
 │   └── ISSUE_TEMPLATE/                 # Structured bug & feature templates
