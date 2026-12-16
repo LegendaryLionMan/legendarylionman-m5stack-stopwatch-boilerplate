@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.3] - 2026-12-16
+
 ### Fixed
 - **Namespaced Boilerplate Tag Fetch (`tools/boilerplate_upgrade.py`, closes #21)**: `fetch_boilerplate()` now fetches upstream tags into `refs/boilerplate/tags/v*` and `refs/boilerplate/main` with `--no-tags`, instead of adding a `boilerplate` remote and running `git fetch --tags`. Derived projects with their own `v1.0.0` / `v1.0.1` release tags no longer abort `upgrade --check/--plan/--apply`, and `_resolve_refs()` prefers the recorded `revision` as the baseline before falling back to `refs/boilerplate/tags/v<version>`.
 - **List & Portuguese Lineage Support (`tools/boilerplate_upgrade.py`, `tools/project.py`, closes #21)**: Added `read_lineage()` and `write_lineage()` accepting single-dict or multi-boilerplate list blocks and English/Portuguese keys (`repositorio`, `versao`, `revisao`, `sincronizado_em` with optional `v` prefixes), updating only the StopWatch entry while preserving sibling boilerplate entries.
@@ -13,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Upgrade notes for derived projects
 - Automatic via `project.py upgrade --apply`: installs updated `tools/boilerplate_upgrade.py`, `tools/project.py`, `04. Documentation/BOILERPLATE-UPGRADES.md`, `03. Testing/host/test_boilerplate_upgrade.py`, and synced `boilerplate-upgrade` skill.
 - Siblings that previously ran an older `project.py upgrade` may still have an unused `boilerplate` Git remote or shared upstream tag; running `git remote remove boilerplate` is safe after upgrading.
+
+### Pull requests
+- fix(upgrade): isolate boilerplate tags & support list/Portuguese lineage (#25)
 
 ## [v1.7.2] - 2026-12-16
 
