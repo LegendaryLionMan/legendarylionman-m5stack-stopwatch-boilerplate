@@ -14,8 +14,8 @@ import security_gate as sg  # noqa: E402
 
 def _seed_clean_stopwatch(root: Path) -> None:
     patterns = [
-        pat for pat, _ in sg.COMMON_SECRET_GITIGNORE + sg.COMMON_RUNTIME_GITIGNORE
-        + sg.STOPWATCH_SECRET_GITIGNORE + sg.STOPWATCH_RUNTIME_GITIGNORE
+        pat for pat, _ in sg.COMMON_REQUIRED_IGNORES + sg.COMMON_RUNTIME_GITIGNORE
+        + sg.STOPWATCH_REQUIRED_IGNORES + sg.STOPWATCH_RUNTIME_GITIGNORE
     ]
     (root / ".gitignore").write_text("\n".join(patterns) + "\n", encoding="utf-8")
     (root / "project-status.json").write_text('{"name":"DemoWatch"}', encoding="utf-8")
@@ -32,8 +32,8 @@ class SecurityGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _seed_clean_stopwatch(root)
-            (root / "watch_config.h").write_text('#define WIFI_PASS "secret123"\n', encoding="utf-8")
-            (root / "secrets.json").write_text('{"token":"abc"}', encoding="utf-8")
+            (root / "watch_config.h").write_text('#define WIFI_SSID "demo"\n', encoding="utf-8")
+            (root / "secrets.json").write_text('{"id":"demo"}', encoding="utf-8")
             res = sg.run_security_gate(root, profile="stopwatch", offline=True)
             rules = {f["rule"] for f in res["findings"]}
             self.assertIn("credentials.forbidden_file", rules)

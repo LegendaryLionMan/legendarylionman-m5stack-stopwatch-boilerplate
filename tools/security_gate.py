@@ -77,7 +77,7 @@ FORBIDDEN_SECRET_GLOBS = (
 )
 ALLOWED_ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template"}
 
-COMMON_SECRET_GITIGNORE = (
+COMMON_REQUIRED_IGNORES = (
     (".env", ".env"),
     (".env.*", ".env.local"),
     ("*.pem", "cert.pem"),
@@ -98,7 +98,7 @@ COMMON_RUNTIME_GITIGNORE = (
     ("*.log", "app.log"),
     (".venv/", ".venv/pyvenv.cfg"),
 )
-WEBAPP_SECRET_GITIGNORE: tuple[tuple[str, str], ...] = ()
+WEBAPP_REQUIRED_IGNORES: tuple[tuple[str, str], ...] = ()
 WEBAPP_RUNTIME_GITIGNORE = (
     ("dist/", "dist/bundle.html"),
     ("*.db", "local.db"),
@@ -107,7 +107,7 @@ WEBAPP_RUNTIME_GITIGNORE = (
     (".meta/", ".meta/cache.json"),
     ("node_modules/", "node_modules/pkg/index.js"),
 )
-STOPWATCH_SECRET_GITIGNORE = (
+STOPWATCH_REQUIRED_IGNORES = (
     ("watch_config.h", "02. Implementation/firmware/include/watch_config.h"),
     ("secrets.h", "secrets.h"),
 )
@@ -379,7 +379,7 @@ def _check_gitignore(root: Path, profile: str) -> tuple[list[dict[str, Any]], di
         return findings, summary
 
     lines = gi_path.read_text(encoding="utf-8", errors="ignore").splitlines()
-    mandatory_ignore_rules = COMMON_SECRET_GITIGNORE + (WEBAPP_SECRET_GITIGNORE if profile == "webapp" else STOPWATCH_SECRET_GITIGNORE)
+    mandatory_ignore_rules = COMMON_REQUIRED_IGNORES + (WEBAPP_REQUIRED_IGNORES if profile == "webapp" else STOPWATCH_REQUIRED_IGNORES)
     runtime_reqs = COMMON_RUNTIME_GITIGNORE + (WEBAPP_RUNTIME_GITIGNORE if profile == "webapp" else STOPWATCH_RUNTIME_GITIGNORE)
 
     for pat, sample in mandatory_ignore_rules:
