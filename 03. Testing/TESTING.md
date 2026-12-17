@@ -1,5 +1,12 @@
 # Testing and evidence
 
+## PUB-001 · Publication checks
+
+Run `python -B -m unittest discover -s "03. Testing/host" -p test_publication.py`.
+Cover eligibility, release identity, asset integrity, wrong profiles, listing ownership, update scope and the manual workflow.
+If preparing a real package, follow [the review checklist](../04.%20Documentation/PUBLICATION.md).
+Record hardware installation separately. No automatic test publishes firmware.
+
 Run from the repository root. Keep observed evidence with the date, tested revision, platform or board revision, command, and result.
 
 Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG_REPORT.md).

@@ -317,3 +317,8 @@ This boilerplate follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MIN
 ## License
 
 Default boilerplate license is [MIT](LICENSE). When creating a new project that uses a different license or third-party notices, explicitly state the chosen license and replace `LICENSE` before distribution.
+
+## Optional project sharing
+
+After the first public stable release, the owner can [prepare a review package](04.%20Documentation/PUBLICATION.md) for GitHub, M5Burner, M5Ware, Hackaday and LVGL.
+Each run is optional and covers one release. No community posts or firmware uploads happen automatically.
