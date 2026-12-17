@@ -72,43 +72,72 @@ python tools/project.py status
 
 On the source boilerplate itself, `python tools/project.py check-generation` validates a fresh checkout generated from committed `HEAD`.
 
-### Verify, Preview & Build Locally
+### Run Safe Local & Workflow Commands
+
+Choose only the command group matching what you want to touch. Offline host checks never modify GitHub settings, release versions, or a connected watch.
+
+#### 1. Read-Only Local Checks (Safe on Any Checkout)
 
 ```powershell
 # Inspect repository health, .githooks, skill parity & installed toolchains
-python tools/project.py doctor
+python tools/project.py doctor --offline
 python tools/project.py check
+python tools/check_documentation.py
+python tools/check_documentation.py --advisory
 python tools/security_audit.py
+python tools/security_gate.py --profile stopwatch --offline --fail-on high
 
 # Host unit tests, owner-card print/layout check & Web Serial/hotspot companion tests
 python -B -m unittest discover -s "03. Testing/host"
 python tools/check_owner_card.py
 node --test "03. Testing/companion/companion.test.cjs"
 
-# Regenerate hero banner, 1280x640 OpenGraph preview & 6-shot visual QA gallery
-python tools/render_branding.py
-python tools/render_branding.py --social-preview .tmp/social-preview.png
-python tools/qa_capture.py
-
-# Sync GitHub description, topics, homepage, merge hygiene & branch protection from tools/branding.json
-python tools/project.py sync-github --dry-run
-python tools/project.py sync-github --protect-main
-
-# Bump release version across branding.json, README.md & header-banner.png
-python tools/project.py bump 1.3.0 --skip-banner
-
-# Native tests & ESP32-S3 firmware builds (requires PlatformIO Core + host g++ / SDL2)
+# Native tests & offline compilation (no device write; requires PlatformIO Core + g++ / SDL2)
 python tools/project.py verify --native-only
 python tools/project.py verify
 python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
+```
 
-# Hardware COM diagnostics & release .bin + SHA256SUMS packaging
+#### 2. Local Generated Files & Packaging (Writes Only Under This Checkout)
+
+```powershell
+# Regenerate hero banner, OpenGraph social preview & 6-shot browser QA gallery
+python tools/render_branding.py
+python tools/render_branding.py --social-preview .tmp/social-preview.png
+python tools/qa_capture.py --skip-dials
+
+# Package firmware binaries + SHA256SUMS.txt locally (versions are managed by release CI on merge)
+python tools/release_package.py --version vX.Y.Z --all
+```
+
+#### 3. Physical Watch Operations (Contacts USB-Attached StopWatch)
+
+```powershell
+# Acquire hardware lock before serial/flash work, and release when finished
+python tools/project.py lock --hardware --owner "you" --note "C152 bench check"
+
+# Read COM port diagnostics (no flash write)
 python tools/bench_hw.py --port COM3
-python tools/release_package.py --version v1.2.0 --all
+
+# Dry run OTA check (contacts watch over SW1 + esptool read_flash; no flash write)
+python tools/flash_update.py --port COM3 --package m5stack-stopwatch-setup-vX.Y.Z-firmware.bin --metadata release-metadata.json --profile m5stack-stopwatch-setup --dry-run
+
+# Data-preserving OTA update (stop if any check fails; Fresh Install via Web Flasher erases NVS 0x9000-0xDFFF)
+python tools/flash_update.py --port COM3 --package m5stack-stopwatch-setup-vX.Y.Z-firmware.bin --metadata release-metadata.json --profile m5stack-stopwatch-setup
+
+python tools/project.py unlock --hardware --owner "you"
+```
+
+#### 4. Remote GitHub Administration (Changes Live GitHub Settings)
+
+```powershell
+# Preview first, then apply branding.json metadata, Discussions, security settings, and main protection
+python tools/project.py sync-github --dry-run --protect-main
+python tools/project.py sync-github --protect-main
 ```
 
 > [!TIP]
-> Open the live hosted [Owner Hub (GitHub Pages)](https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/) over HTTPS for Web Serial setup (`quick-reference.html` &amp; `companion/index.html`) without cloning, and read [HARDWARE-PLAYBOOK.md](04.%20Documentation/HARDWARE-PLAYBOOK.md) for proven `49.3 FPS` LVGL 9.6, `ES8311` audio, `80/240 MHz` power, and NVS Safe Mode patterns harvested from Casio, Bear Watch, and AMP Watch.
+> Not sure which firmware to flash? Open the read-only [Offline Firmware Selector](04.%20Documentation/firmware-selector.html) first (no watch connection or flash write), then use the hosted [Owner Hub (GitHub Pages)](https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/) or [`companion/index.html`](companion/index.html), and read [HARDWARE-PLAYBOOK.md](04.%20Documentation/HARDWARE-PLAYBOOK.md) for verified C152 hardware patterns.
 
 See [USER_MANUAL.md](04.%20Documentation/USER_MANUAL.md) for the full owner &amp; developer guide, [DEVELOPMENT.md](04.%20Documentation/DEVELOPMENT.md) for C152 bring-up/flashing, and [TESTING.md](03.%20Testing/TESTING.md) for hardware evidence rules.
 

@@ -36,6 +36,16 @@ Single curated portal for official documentation, exact C152 pin/bus mappings, L
 
 ### Internal I²C Bus (`SDA = GPIO 47`, `SCL = GPIO 48`) Address Map
 
+```mermaid
+flowchart LR
+  Boot["Reset / Cold Boot"] --> I2C["m5::In_I2C begin (GPIO 47/48)"]
+  I2C --> Exp["M5IOE1 (0x4F): Set G4=touch rst, G5=OLED rst, G8=OLED en HIGH"]
+  Exp --> M5["M5.begin() -> Probe M5PM1 (0x6E), CO5300 AMOLED, CST820B, BMI270, ES8311, RX8130CE"]
+  M5 --> Ready["Emit StopWatch ready (panel width/height & PSRAM)"]
+```
+
+**Boot sequence summary:** Start internal `I²C` (`GPIO 47`/`48`), assert `M5IOE1` (`0x4F`) outputs `G4`, `G5`, and `G8` HIGH before calling `M5.begin()`, then initialize peripherals and print `StopWatch ready` with detected geometry and PSRAM.
+
 | 7-bit Address | Device | Role |
 | :--- | :--- | :--- |
 | **`0x18`** | `ES8311` | Ultra-low-power mono audio codec (DAC speaker + ADC MEMS mic). |

@@ -290,6 +290,49 @@ def capture_all(*, lvgl_dir: Path | None = None, out_dir: Path = QA_DIR, skip_di
                 _assert_layout_hygiene(page, f"companion-connected-{vw}")
                 ctx.close()
 
+            # 4c. Offline Firmware Selector sweep (360/390/768/1024/1440, light+dark, focus, reduced motion, 0 external requests)
+            selector_file = ROOT / "04. Documentation" / "firmware-selector.html"
+            if selector_file.is_file():
+                for idx, (vw, vh) in enumerate(((360, 800), (390, 844), (768, 1024), (1024, 768), (1440, 900))):
+                    scheme = "dark" if idx % 2 == 1 else "light"
+                    reduced = "reduce" if idx == 0 else "no-preference"
+                    ctx = browser.new_context(
+                        viewport={"width": vw, "height": vh},
+                        device_scale_factor=1,
+                        color_scheme=scheme,
+                        reduced_motion=reduced,
+                    )
+                    page = ctx.new_page()
+                    _wire_errors(page, f"firmware-selector-{vw}")
+                    external_reqs: list[str] = []
+                    page.on(
+                        "request",
+                        lambda req, ext=external_reqs: ext.append(req.url)
+                        if not req.url.startswith((base_url, "data:", "blob:"))
+                        else None,
+                    )
+                    page.goto(f"{base_url}/04.%20Documentation/firmware-selector.html", wait_until="load")
+                    _assert_layout_hygiene(page, f"firmware-selector-{vw}")
+                    assert not external_reqs, f"firmware-selector-{vw}: external HTTP requests: {external_reqs}"
+                    if vw == 390:
+                        page.keyboard.press("Tab")
+                        focused_tag = page.evaluate("document.activeElement?.tagName")
+                        assert focused_tag in {"A", "INPUT", "BUTTON"}, f"Unexpected Tab focus target: {focused_tag}"
+                        for box_id, expected_env in (
+                            ("#need-touch", "m5stack-stopwatch-lvgl"),
+                            ("#need-power", "m5stack-stopwatch-power"),
+                            ("#need-usb", "m5stack-stopwatch-setup"),
+                            ("#need-ap", "m5stack-stopwatch-setup-ap"),
+                        ):
+                            page.click("#reset-needs")
+                            page.click(box_id)
+                            expect(page.locator("#rec-env")).to_have_text(expected_env)
+                        page.click("#need-touch")
+                        expect(page.locator("#rec-warning")).to_be_visible()
+                        page.click("#reset-needs")
+                        expect(page.locator("#rec-env")).to_have_text("m5stack-stopwatch")
+                    ctx.close()
+
             # 5. Setup Companion Mobile (390x844 @ 2x, mocked connected watch)
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             page = ctx.new_page()

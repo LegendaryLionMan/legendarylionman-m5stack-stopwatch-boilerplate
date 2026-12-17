@@ -38,6 +38,15 @@ Distilled from production builds and hardware benchmarks across **Casio F-91W Wa
    - Configure fast debouncing (`setDebounceThresh(8)`, `setHoldThresh(380)`).
    - Avoid `wasSingleClicked()` / `wasDoubleClicked()` (which stall waiting `_msecHold` after release).
    - Use `wasPressed()` (`0 ms` lag) for instant mode cycling, Start/Pause, and alarm silencing; when short tap and hold share one button, fire the short action on `wasReleased() && !wasReleasedAfterHold()`.
+
+```mermaid
+flowchart LR
+  Press["Btn B Pressed"] --> HoldCheck{"Held >= 1.6 s?"}
+  HoldCheck -- "No (short press)" --> Rel["Released -> Reset elapsed timer to 00:00.0<br/>(keeps running or paused state)"]
+  HoldCheck -- "Yes (setup-ap only)" --> AP["Toggle ephemeral WPA2 Watch Hotspot<br/>(no timer reset on release)"]
+```
+
+**Button gesture summary:** Button A starts or pauses immediately (`wasPressed()`); Button B resets on release (`< 1.6 s`), while holding Button B for `~1.6 s` on `setup-ap` toggles the Watch Hotspot without resetting elapsed time.
 3. **USB-Safe Battery Light Sleep**:
    - **Never** enter `esp_light_sleep_start()` while USB VBUS is present (`vbus_mv >= 4000`), or ESP32-S3's internal USB-Serial/JTAG drops the host port. Use dim `#000000` burn-in-safe AOD at `80 MHz` on USB.
    - On battery, configure `gpio_wakeup_enable(GPIO_NUM_1/2, GPIO_INTR_LOW_LEVEL)` + `esp_sleep_enable_gpio_wakeup()` (and optional timer wakeup), call `M5.Display.sleep()`, run `esp_light_sleep_start()`, and always clean up wake sources and restore display brightness on return (`WakeCause::Rejected` if setup fails).

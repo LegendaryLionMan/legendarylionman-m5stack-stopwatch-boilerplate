@@ -106,9 +106,14 @@ class PagesHubTests(unittest.TestCase):
             ):
                 (fw5 / f"{env}-v1.7.4-merged.bin").write_bytes(env.encode("utf-8"))
             out5 = tmp_path / "site5"
-            hub.build_pages_hub(ROOT, out5, firmware_dir=fw5)
+            res5 = hub.build_pages_hub(ROOT, out5, firmware_dir=fw5)
+            self.assertTrue(res5["has_firmware_selector"])
+            self.assertTrue((out5 / "firmware-selector.html").is_file())
             html5 = (out5 / "index.html").read_text(encoding="utf-8")
             self.assertIn("esp-web-tools@10.5.2/dist/web/install-button.js", html5)
+            self.assertIn('href="firmware-selector.html"', html5)
+            self.assertIn("Fresh Install Warning", html5)
+            self.assertIn("SW1 hello", html5)
             for label in ("LVGL 9.6", "M5PM1", "USB Web Serial", "192.168.4.1", "Fresh Install", "MIT License"):
                 self.assertIn(label, html5)
             self.assertEqual(html5.count('class="fw-card"'), 5)
@@ -121,3 +126,12 @@ class PagesHubTests(unittest.TestCase):
             html1 = (out1 / "index.html").read_text(encoding="utf-8")
             self.assertEqual(html1.count('class="fw-card"'), 1)
             self.assertIn("solar-timer", html1)
+
+            fw_custom = tmp_path / "fw_custom"
+            fw_custom.mkdir()
+            (fw_custom / "casio-f91w-custom-v2.0.0-merged.bin").write_bytes(b"custom")
+            out_c = tmp_path / "site_custom"
+            res_c = hub.build_pages_hub(ROOT, out_c, firmware_dir=fw_custom)
+            html_c = (out_c / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(res_c["manifests"], ["manifest-casio-f91w-custom.json"])
+            self.assertIn("casio-f91w-custom", html_c)

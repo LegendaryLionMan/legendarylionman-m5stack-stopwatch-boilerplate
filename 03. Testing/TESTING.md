@@ -23,6 +23,9 @@ Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG
 | TPL-008 | Banner & QA gallery | `python tools/render_branding.py`, `python tools/qa_capture.py`, and `test_hygiene.py` verify `2240×720` `header-banner.png`, `468×468` RGBA transparent-corner dial captures (`01..03`), `0` console errors, `0px` horizontal overflow, `>= 44px` tap targets, and `branding.json`/`README.md`/`CHANGELOG.md` version parity. |
 | TPL-009 | Lineage & upgrades | `python tools/project.py version`, `init`, `adopt`, `upgrade --check/--plan/--apply`, and `test_boilerplate_upgrade.py` verify SemVer comparison, manifest classification, changelog upgrade-notes parsing, and clean 3-way branch upgrades between tags. |
 | TPL-010 | GitHub metadata, Markdown anchors & packaging | `test_hygiene.py` validates `branding.json` `github.topics` and verifies every internal Markdown link and heading `#anchor` resolves; `python tools/project.py sync-github --dry-run`, `tools/bench_hw.py --help`, and `tools/release_package.py --help` succeed cleanly. |
+| TPL-012 | Clear instructions & command separation | `README.md`, `USER_MANUAL.md`, `quick-reference.html`, `tools/build_pages_hub.py`, `tools/flash_update.py`, and `05. Go-Live/RELEASE.md` follow [WRITING-GUIDE.md](../04.%20Documentation/WRITING-GUIDE.md) and [GLOSSARY.md](../04.%20Documentation/GLOSSARY.md). |
+| TPL-013 | Accessible visuals & offline firmware selector | [VISUAL-GUIDE.md](../04.%20Documentation/VISUAL-GUIDE.md) standards apply; Mermaid flows include written equivalents; `04. Documentation/firmware-selector.html` runs offline with zero external requests and passes multi-viewport layout/focus/reduced-motion checks. |
+| TPL-014 | Documentation checks | `python tools/check_documentation.py` blocks on missing assets, broken anchors, profile-flag mismatches, and missing text equivalents (`test_documentation.py`); `python tools/check_documentation.py --advisory` reports prose suggestions without blocking CI. |
 | MOD-001 | Graphical profile | Run the SDL replay, compare raw RGB565 hashes, and verify round `468×468` circular RGBA PNG printscreens (`test_lvgl_replay.py`). On the watch, cold boot and exercise touch and A/B. Check round safe area and asymmetric pointer edge cases. |
 | MOD-002 | Power profile | Observe USB attached, detached, and reattached. Compare estimated battery %, battery mV, USB VBUS mV, and charge state and read failures. Check sample cadence and that the timer stays responsive. |
 | MOD-003 | USB setup | Verify request correlation and error handling in the browser harness. On the generated watch, read status, set brightness (saved before first frame on boot), restart, read again, and verify recovery after disconnect. |
@@ -51,8 +54,20 @@ For a new app, log evidence here for that app’s own revision.
 | 2026-12-09 | Windows host + CI (`feat/branding-qa-lineage`, run `48373249054`) | `doctor`, `check`, `security_audit`, 21 host tests, owner card, companion tests, banner, `check-generation`, `%TEMP%` `init`, and all 6 CI jobs passed; authentic LVGL `lvgl-captures` imported into `qa_screenshots/01..03`. |
 | 2026-12-11 | Physical C152 (`COM5`, MAC `cc:68:c7:8b:80:74`, `ESP32-S3 QFN56 v0.2`) — `v1.6.0` 5-firmware pass | Verified all 5 `*-v1.6.0-merged.bin` images (`esptool v5.7.0`, `--after watchdog-reset`): `board 30`, `468×468`, `PSRAM 8386215 B`, `[power]` telemetry, `SW1` brightness persistence (`142` across reboot), and 2 MiB backup restore. |
 
-## Boilerplate Maintainer Physical Checklist (C152)
+## Boilerplate Maintainer Physical Checklist (C152 & C152-V11)
 
-> **Historical probe (`2026-12-10`)**: `Win32_SerialPort` / `Get-PnpDevice` detected no `VID_303A` COM port away from the desk. Run on physical C152 hardware when connected:
-1. Acquire `python tools/project.py lock --hardware --owner "<agent>" --note "home C152 test"` before flashing and release with `unlock --hardware` when finished.
-2. Connect via USB-C *data* cable (or hold Power ~2 s until green LED lights up), verify boot, `468×468`, PSRAM, `A`/`B` buttons, LVGL touch, `power` battery/VBUS attach-detach, `setup` Web Serial brightness persistence before first frame (`R22`), and `setup-ap` `BUG-002` (1599/1600/1601 ms) + `BUG-005` timeout/expiry/reconnect.
+Before starting physical testing:
+1. Acquire the hardware lock: `python tools/project.py lock --hardware --owner "<agent>" --note "bench check"`.
+2. Connect the target watch with a USB-C *data* cable (if dark or unresponsive, hold Power ~2 s until the green LED lights up, then release).
+3. Record each check separately below (`observed` with date, revision, and measured output vs. `pending`). Never carry `C152` results over as `C152-V11` evidence or close physical checks via documentation review.
+4. Release the lock when finished: `python tools/project.py unlock --hardware --owner "<agent>"`.
+
+| Check ID | Profile | Single Action | Observable Outcome | C152 Status | C152-V11 Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **HW-01** | `default` | Cold boot over USB and read serial monitor (`115200`). | `StopWatch ready`, `468×468` geometry, `8,386,215 B` PSRAM, `00:00.0` visible. | `observed` (`v1.6.0`, `COM5`) | `pending` |
+| **HW-02** | `default` | Press Btn A (`Start`/`Pause`) and short Btn B (`Reset`). | Timer starts/pauses on A and resets on B preserving state. | `observed` (`v1.6.0`, `COM5`) | `pending` |
+| **HW-03** | `lvgl` | Cold boot, tap `A Start`/`Pause`, `B Reset`, and drag off a button. | Touch matches Btn A/B; drag-off cancels tap without toggle. | `observed` (`v1.6.0` boot); drag-cancel `pending` | `pending` |
+| **HW-04** | `power` | Sample `[power]` with USB attached, then detach and reattach USB. | Battery % (est.)/mV update cleanly; VBUS toggles nonzero ↔ `0 mV`. | USB attached `observed` (`v1.6.0`); detach/reattach `pending` | `pending` |
+| **HW-05** | `setup` | Connect `companion/index.html` over USB Web Serial (`Chrome`/`Edge`), save brightness, restart watch, reconnect. | Telemetry renders (`panelWidth`, `psramBytes`, `touchCapable`, `boardRev`), saved brightness persists across restart. | `SW1` brightness persistence `observed` (`v1.6.0`); E02 live browser view `pending` | `pending` |
+| **HW-06** | `setup-ap` | Hold Btn B for `1599 ms`, `1600 ms`, `1601 ms` (`BUG-002`). | `< 1.6 s` resets on release; `>= 1.6 s` toggles hotspot without resetting timer. | `pending` | `pending` |
+| **HW-07** | `setup-ap` | Join `StopWatch-Setup-*`, open `http://192.168.4.1/`, test key expiry and reconnect (`BUG-005`). | Valid Setup Key connects; expired/rotated session returns `503`, clears UI, and allows clean reconnect. | `pending` | `pending` |

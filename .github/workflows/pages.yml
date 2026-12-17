@@ -11,6 +11,7 @@ on:
       - "04. Documentation/header-banner.png"
       - "docs/header-banner*.png"
       - "04. Documentation/DEVELOPMENT.md"
+      - "04. Documentation/firmware-selector.html"
       - "project-status.json"
       - ".github/workflows/pages.yml"
   release:

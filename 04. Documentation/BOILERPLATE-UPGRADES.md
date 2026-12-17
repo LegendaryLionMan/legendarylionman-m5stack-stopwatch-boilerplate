@@ -78,6 +78,16 @@ When an owner or AI agent asks *"what is your boilerplate version vs latest, and
 
 ## 4. Standard CLI Contract
 
+```mermaid
+flowchart LR
+  Ver["1. project.py version<br/>(Compare local vs latest)"] --> Check["2. project.py upgrade --check<br/>(Read CHANGELOG upgrade notes)"]
+  Check --> Plan["3. project.py upgrade --plan<br/>(Review managed / merge / skipped)"]
+  Plan --> Apply["4. project.py upgrade --apply<br/>(3-way patch on new branch; never touches project_owned)"]
+  Apply --> PR["5. Run checks & merge via PR"]
+```
+
+**Equivalent upgrade steps:** Compare versions (`version`), read upstream notes (`upgrade --check`), preview file tiers (`upgrade --plan`), apply on a clean branch (`upgrade --apply`), and verify before merging through a pull request.
+
 Every compliant boilerplate exposes these commands (here via `python tools/project.py`):
 
 | Command | Behavior |

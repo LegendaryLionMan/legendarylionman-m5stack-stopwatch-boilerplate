@@ -9,7 +9,29 @@ The `m5stack-stopwatch` firmware and `native` console demo are the default. A ge
 | USB setup | `python tools/project.py verify --module setup` | `m5stack-stopwatch-setup` | Device-side USB and brightness persistence confirmed on the initial profile. The revised parser passed host checks. Browser-to-watch connection pending. |
 | Hotspot setup | `python tools/project.py verify --module setup-ap` | `m5stack-stopwatch-setup-ap` | Boot and USB setup fallback confirmed on the initial profile. The revised B handler and key recovery passed native and browser checks. Live Wi-Fi, request timeout, expiry and gesture retest pending. |
 
-Each hardware-dependent profile needs a fresh device test from a generated project before it qualifies as ready to enable. See [Testing](../03.%20Testing/TESTING.md) for the acceptance checks.
+Each hardware-dependent profile needs a fresh device test from a generated project before it qualifies as ready to enable. See [Testing](../03.%20Testing/TESTING.md) for the acceptance checks, or open the offline [Firmware Selector](../04.%20Documentation/firmware-selector.html) to compare options without flashing.
+
+```mermaid
+flowchart TD
+  Start["Pick a starter profile"] --> Touch{"Need glass touch UI?"}
+  Touch -- "Yes" --> Extra{"Also need power or setup?"}
+  Extra -- "No" --> LVGL["m5stack-stopwatch-lvgl<br/>(Touch + SDL2 replay · USB serial diagnostics only)"]
+  Extra -- "Yes" --> Custom["Unsupported prebuilt mix — combine modules in derived platformio.ini"]
+  Touch -- "No" --> AP{"Need Watch Hotspot (192.168.4.1)?"}
+  AP -- "Yes" --> SetupAP["m5stack-stopwatch-setup-ap<br/>(Power + USB setup + Hotspot)"]
+  AP -- "No" --> USB{"Need USB Web Serial setup?"}
+  USB -- "Yes" --> Setup["m5stack-stopwatch-setup<br/>(Power + USB setup only)"]
+  USB -- "No" --> Pwr{"Need battery & VBUS logs?"}
+  Pwr -- "Yes" --> Power["m5stack-stopwatch-power"]
+  Pwr -- "No" --> Default["m5stack-stopwatch (Default)"]
+```
+
+**Written equivalent:**
+1. Need touchscreen dials (`LVGL`) only → choose `m5stack-stopwatch-lvgl`.
+2. Need touchscreen dials *plus* power or setup → no single starter profile combines them; combine modules in your derived app's `platformio.ini`.
+3. Need Watch Hotspot (`192.168.4.1`) → choose `m5stack-stopwatch-setup-ap` (includes USB setup and power telemetry).
+4. Need USB Web Serial setup without hotspot → choose `m5stack-stopwatch-setup` (includes power telemetry).
+5. Need battery/VBUS serial logs only → choose `m5stack-stopwatch-power`; otherwise use `m5stack-stopwatch`.
 
 ## LVGL/SDL preview
 
@@ -35,9 +57,23 @@ Open a 115200 baud serial monitor for bring-up and periodic power readings. A su
 
 ## Browser setup
 
-Open [the setup companion](../companion/index.html) in desktop Chrome or Edge. Close the serial monitor before choosing the USB device. The watch must run the Setup profile. Read current settings and power status, then use **Save brightness** to change the watch and persist the setting.
+Open [the setup companion](../companion/index.html) in desktop Chrome or Edge. Close the serial monitor before choosing the USB device. Both `setup` and `setup-ap` support USB setup, whereas only `setup-ap` serves the Watch Hotspot at `http://192.168.4.1/`.
 
-The Hotspot profile contains the same HTML as the desktop companion. Hold B for about 1.6 seconds to start or stop a short local setup session. A short press still resets the timer when released. Follow the access instructions in the directly attached USB serial output. Join the watch's Wi-Fi from a second client, then use the setup key printed for that session. Disconnect from the watch network when finished. The default firmware, LVGL profile and USB Setup profile leave the hotspot off.
+```mermaid
+sequenceDiagram
+  participant User as Browser Companion
+  participant USB as USB Web Serial (setup & setup-ap)
+  participant AP as Watch Hotspot 192.168.4.1 (setup-ap only)
+  User->>USB: SW1 hello / diagnostics.get / settings.set
+  USB-->>User: Correlated SW1 {id, ok, data}
+  Note over User,AP: Hold Btn B ~1.6 s on setup-ap to start WPA2 SoftAP
+  User->>AP: POST with session X-Setup-Key
+  AP-->>User: 200 OK (valid) / 403 / 503 expired (clear state & reconnect)
+```
+
+**Written setup communication steps:**
+1. On `setup` or `setup-ap`, connect over USB Web Serial (`companion/index.html`) after closing any serial monitor, read diagnostics, and use **Save brightness** to persist brightness to NVS.
+2. On `setup-ap` only, hold Button B for `~1.6 s` to start or stop the ephemeral WPA2 Watch Hotspot (`192.168.4.1`), read the one-time Setup Key from USB serial, and enter it in the second client's browser; if the session expires (`503`) or rejects a key, clear live readings and reconnect cleanly.
 
 For browser checks, use Node.js 22 or later and an installed compatible version of Chrome or Chromium.
 
