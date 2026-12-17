@@ -91,3 +91,33 @@ class PagesHubTests(unittest.TestCase):
             html = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn("Open USB Setup Companion", html)
             self.assertNotIn("legendarylionman-m5stack-stopwatch-boilerplate", html)
+
+    def test_generates_rich_firmware_cards_for_all_5_profiles_and_single_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            fw5 = tmp_path / "fw5"
+            fw5.mkdir()
+            for env in (
+                "m5stack-stopwatch",
+                "m5stack-stopwatch-lvgl",
+                "m5stack-stopwatch-power",
+                "m5stack-stopwatch-setup",
+                "m5stack-stopwatch-setup-ap",
+            ):
+                (fw5 / f"{env}-v1.7.4-merged.bin").write_bytes(env.encode("utf-8"))
+            out5 = tmp_path / "site5"
+            hub.build_pages_hub(ROOT, out5, firmware_dir=fw5)
+            html5 = (out5 / "index.html").read_text(encoding="utf-8")
+            self.assertIn("esp-web-tools@10.5.2/dist/web/install-button.js", html5)
+            for label in ("LVGL 9.6", "M5PM1", "USB Web Serial", "192.168.4.1", "Fresh Install", "MIT License"):
+                self.assertIn(label, html5)
+            self.assertEqual(html5.count('class="fw-card"'), 5)
+
+            fw1 = tmp_path / "fw1"
+            fw1.mkdir()
+            (fw1 / "solar-timer-v0.1.0-merged.bin").write_bytes(b"single")
+            out1 = tmp_path / "site1"
+            hub.build_pages_hub(ROOT, out1, firmware_dir=fw1)
+            html1 = (out1 / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(html1.count('class="fw-card"'), 1)
+            self.assertIn("solar-timer", html1)

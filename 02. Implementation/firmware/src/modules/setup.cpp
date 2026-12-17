@@ -27,14 +27,20 @@ namespace {
 constexpr char kPrefix[] = "SW1 ";
 constexpr size_t kPrefixLength = sizeof(kPrefix) - 1;
 constexpr size_t kRequestCapacity = 192;
-constexpr size_t kReplyCapacity = 448;
+constexpr size_t kReplyCapacity = 640;
 constexpr uint8_t kDefaultBrightness = 128;
 constexpr uint8_t kMinimumBrightness = 16;
 constexpr size_t kReadBudget = 96;
 constexpr uint32_t kLineTimeoutMs = 750;
+#if defined(STOPWATCH_MODULE_SETUP_AP)
+constexpr char kProfile[] = "setup-ap";
+#else
+constexpr char kProfile[] = "setup";
+#endif
 
 Preferences preferences;
 bool settings_ready = false;
+bool display_fallback = false;
 uint8_t current_brightness = kDefaultBrightness;
 char serial_line[kRequestCapacity + kPrefixLength + 1];
 size_t serial_length = 0;
@@ -119,6 +125,13 @@ const char* handle_command(JsonObjectConst request, JsonObject data) {
         }
         data["freeDramBytes"] = power.free_dram_bytes;
         data["freePsramBytes"] = power.free_psram_bytes;
+        data["panelWidth"] = M5.Display.width();
+        data["panelHeight"] = M5.Display.height();
+        data["psramBytes"] = static_cast<uint32_t>(ESP.getPsramSize());
+        data["displayFallback"] = display_fallback;
+        data["touchCapable"] = M5.Touch.isEnabled();
+        data["profile"] = kProfile;
+        data["boardRev"] = M5.getBoard() == m5::board_t::board_M5StopWatch ? "C152" : "unknown";
     } else {
         return "Unknown command.";
     }
@@ -384,6 +397,10 @@ void begin() {
     commands = xQueueCreate(1, sizeof(HttpCommand));
     replies = xQueueCreate(1, sizeof(HttpReply));
 #endif
+}
+
+void set_display_fallback(bool fallback) {
+    display_fallback = fallback;
 }
 
 void poll(uint32_t now_ms) {
