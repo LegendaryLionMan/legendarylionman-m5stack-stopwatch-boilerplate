@@ -28,6 +28,28 @@
 
 ---
 
+<!-- screen-map:start -->
+## Screen Elements Map
+
+<p align="center">
+  <img src="04.%20Documentation/screen-elements-map.png" width="100%" alt="StopWatch · Running timer with numbered features listed below">
+</p>
+
+<details>
+<summary>Read the numbered screen guide</summary>
+
+1. **Timer face** — The starter app measures elapsed time.
+2. **Elapsed time** — Read minutes, seconds and tenths.
+3. **Pause or resume** — Press A to pause. Press again to resume.
+4. **Tenths** — The final digit counts tenths of a second.
+5. **Timer state** — RUNNING counts up. PAUSED holds the reading.
+6. **Reset** — Press B to zero the time. The running state stays the same.
+
+With LVGL, tap the two on-screen buttons. With setup-ap, hold B for about 1.6 seconds to toggle the setup hotspot.
+
+</details>
+<!-- screen-map:end -->
+
 ## Visual Preview
 
 Every repository built from this boilerplate includes deterministic circular `468×468` RGBA watch captures, a single-page printable [`quick-reference.html`](quick-reference.html), and a responsive zero-CDN [`companion/index.html`](companion/index.html) setup hub verified across mobile and desktop viewports:

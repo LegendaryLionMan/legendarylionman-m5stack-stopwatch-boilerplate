@@ -71,3 +71,10 @@ Before starting physical testing:
 | **HW-05** | `setup` | Connect `companion/index.html` over USB Web Serial (`Chrome`/`Edge`), save brightness, restart watch, reconnect. | Telemetry renders (`panelWidth`, `psramBytes`, `touchCapable`, `boardRev`), saved brightness persists across restart. | `SW1` brightness persistence `observed` (`v1.6.0`); E02 live browser view `pending` | `pending` |
 | **HW-06** | `setup-ap` | Hold Btn B for `1599 ms`, `1600 ms`, `1601 ms` (`BUG-002`). | `< 1.6 s` resets on release; `>= 1.6 s` toggles hotspot without resetting timer. | `pending` | `pending` |
 | **HW-07** | `setup-ap` | Join `StopWatch-Setup-*`, open `http://192.168.4.1/`, test key expiry and reconnect (`BUG-005`). | Valid Setup Key connects; expired/rotated session returns `503`, clears UI, and allows clean reconnect. | `pending` | `pending` |
+
+## VIS-001 · Visual regression checks
+
+Run `python tools/check_visuals.py` and `python tools/check_owner_card.py --responsive`.
+Inspect the README at normal display size. Verify all controls against firmware before claiming hardware acceptance.
+
+2026-12-17 · VIS-001 on 571d0c9 with the proposed guide changes. Windows and Chromium passed six viewport checks from 360 to 1440 px, keyboard printing and one A4 page. The visual audit and documentation check passed. Device behavior remains unverified.

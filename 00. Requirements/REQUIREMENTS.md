@@ -34,3 +34,8 @@ This template provides a starting point for apps on the M5Stack StopWatch C152. 
 - List each required peripheral, input gesture, offline behavior, and data source. Mark optional features explicitly.
 - Define budgets for interaction latency, memory, and battery life where they affect acceptance. Record the measurement setup beside each budget.
 - For saved data, identify what persists, how upgrades are handled, and how recovery is verified. For a companion or network integration, identify where secrets live and what a disconnected user sees.
+
+## VIS-001 · Identify the main display
+
+The README and offline owner card must describe the same numbered features from one 468 × 468 capture.
+The legend remains readable on a phone. The owner card prints on one page.

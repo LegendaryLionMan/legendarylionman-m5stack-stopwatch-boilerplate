@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+- Generate the numbered README and offline card from one dial capture. Check visual drift, printed output and accessible tap targets in CI.
+- Add shared screen-map and visual-audit skills and refresh the starter timer banner.
+
+### Upgrade notes for derived projects
+
+Keep app-owned captures and artwork. Add the two marker pairs and screen map configuration from VISUAL-GUIDE.md. Set the release hook to `python tools/check_visuals.py --render-banner`. Regenerate both outputs before enabling the checks. Install Playwright for responsive verification.
+
 ## [v1.7.8] - 2026-12-17
 
 ### Fixed

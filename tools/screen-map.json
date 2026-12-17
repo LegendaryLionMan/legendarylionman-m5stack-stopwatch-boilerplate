@@ -1,0 +1,46 @@
+{
+  "title": "StopWatch",
+  "view": "Running timer",
+  "capture": "qa_screenshots/02_watch_running.png",
+  "pins": [
+    [
+      147,
+      102,
+      "Timer face",
+      "The starter app measures elapsed time."
+    ],
+    [
+      128,
+      196,
+      "Elapsed time",
+      "Read minutes, seconds and tenths."
+    ],
+    [
+      79,
+      336,
+      "Pause or resume",
+      "Press A to pause. Press again to resume.",
+      1
+    ],
+    [
+      335,
+      197,
+      "Tenths",
+      "The final digit counts tenths of a second."
+    ],
+    [
+      312,
+      251,
+      "Timer state",
+      "RUNNING counts up. PAUSED holds the reading."
+    ],
+    [
+      390,
+      336,
+      "Reset",
+      "Press B to zero the time. The running state stays the same.",
+      1
+    ]
+  ],
+  "controls": "With LVGL, tap the two on-screen buttons. With setup-ap, hold B for about 1.6 seconds to toggle the setup hotspot."
+}
