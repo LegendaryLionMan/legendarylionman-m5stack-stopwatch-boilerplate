@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.9] - 2026-12-17
+
 ### Fixed
 
 - The documentation checker now scans generated projects inside a parent `.tmp` directory. It still ignores each project's own scratch files.
@@ -18,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Review the merge for `04. Documentation/firmware-selector.html` if you ship it. Keep your own profile names and links.
 - Confirm `quick_reference` and `companion_index` in `project-status.json`. Set `companion_index` to `null` if you omit the companion.
 - Check both published selector links after staging Pages. Run `python tools/check_documentation.py` and the browser tests. No watch update is required.
+
+### Pull requests
+- Fix firmware recommendations and published selector links (#66)
 
 ## [v1.7.8] - 2026-12-17
 
