@@ -5,7 +5,7 @@
 <h1 align="center">M5Stack StopWatch Boilerplate</h1>
 
 <p align="center">
-  A production-grade <strong>GitHub Template Repository</strong> for building <strong>M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED)</strong> applications — pairing a portable C++20 timer core, native SDL2 + LVGL 9.6 preview, power telemetry, USB Web Serial &amp; Wi-Fi hotspot setup companion, printable owner card, and manifest-driven boilerplate upgrades across every AI coding harness.
+  A production-grade <strong>GitHub Template Repository</strong> for building <strong>M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED)</strong> applications — pairing a portable GNU++17 timer core, native SDL2 + LVGL 9.6 preview, power telemetry, USB Web Serial &amp; Wi-Fi hotspot setup companion, printable owner card, and manifest-driven boilerplate upgrades across every AI coding harness.
 </p>
 
 <p align="center">

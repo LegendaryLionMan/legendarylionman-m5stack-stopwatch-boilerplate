@@ -33,7 +33,7 @@ jobs:
       - run: python tools/security_gate.py --profile stopwatch --offline --fail-on high
       - run: python tools/check_owner_card.py
       - run: python tools/project.py verify
-      - run: python tools/firmware_budget.py --summary >> "$GITHUB_STEP_SUMMARY"
+      - run: python tools/firmware_budget.py --require-complete --summary >> "$GITHUB_STEP_SUMMARY"
       - run: python tools/project.py check-generation
 
   modules:

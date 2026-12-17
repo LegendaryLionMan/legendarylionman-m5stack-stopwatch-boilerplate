@@ -209,6 +209,8 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/bench_hw.py",
                 "tools/build_pages_hub.py",
                 "tools/release_package.py",
+                "tools/flash_update.py",
+                "tools/png_inspect.py",
                 "tools/security_gate.py",
                 "tools/deps_check.py",
                 "tools/deps-policy.json",
@@ -373,6 +375,8 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/project.py",
                 "tools/boilerplate_upgrade.py",
                 "tools/build_pages_hub.py",
+                "tools/flash_update.py",
+                "tools/png_inspect.py",
                 "tools/security_gate.py",
                 "tools/deps_check.py",
                 "tools/deps-policy.json",
@@ -547,6 +551,8 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/project.py",
                 "tools/boilerplate_upgrade.py",
                 "tools/build_pages_hub.py",
+                "tools/flash_update.py",
+                "tools/png_inspect.py",
                 "tools/security_gate.py",
                 "tools/deps_check.py",
                 "tools/deps-policy.json",
@@ -827,3 +833,145 @@ class BoilerplateUpgradeTests(unittest.TestCase):
             self.assertEqual(saved["boilerplate"][1]["repo"], boilerplate_upgrade.DEFAULT_REPO)
             self.assertEqual(saved["boilerplate"][1]["version"], "1.1.0")
             self.assertEqual(saved["boilerplate"][1]["revision"], rev_v110)
+
+    def test_dotfiles_template_only_pending_merge_and_repair(self):
+        manifest = boilerplate_upgrade.load_manifest(ROOT)
+        self.assertEqual(boilerplate_upgrade.classify_path(".gitignore", manifest), "merge")
+        self.assertEqual(boilerplate_upgrade.classify_path(".github/workflows/fleet-check.yml", manifest), "template_only")
+        self.assertEqual(boilerplate_upgrade.classify_path("tools/release.json", manifest), "project_owned")
+        self.assertEqual(boilerplate_upgrade.classify_path("tools/deps-policy.json", manifest), "project_owned")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            upstream = tmp_path / "upstream"
+            bare = tmp_path / "upstream.git"
+            derived = tmp_path / "derived"
+            upstream.mkdir()
+            _git(upstream, "init", "-b", "main")
+            _git(upstream, "config", "user.email", "test@example.com")
+            _git(upstream, "config", "user.name", "Test")
+            (upstream / "tools").mkdir()
+            (upstream / ".github" / "workflows").mkdir(parents=True)
+            v1_manifest = {
+                "schema_version": 1,
+                "managed": ["tools/project.py"],
+                "merge": ["README.md"],
+                "project_owned": ["project-status.json", "tools/release.json"],
+            }
+            (upstream / "tools" / "boilerplate-manifest.json").write_text(json.dumps(v1_manifest), encoding="utf-8")
+            (upstream / "tools" / "project.py").write_text("# v1\n", encoding="utf-8")
+            (upstream / "tools" / "release.json").write_text('{"custom":"template"}\n', encoding="utf-8")
+            (upstream / "README.md").write_text("# Base v1\n", encoding="utf-8")
+            (upstream / "CHANGELOG.md").write_text("## [v1.0.0] - 2026-12-01\n- Init\n", encoding="utf-8")
+            rev1 = _commit_all(upstream, "v1")
+            _git(upstream, "tag", "-a", "v1.0.0", "-m", "v1.0.0")
+
+            shutil.copytree(upstream, derived)
+            _git(derived, "config", "user.email", "test@example.com")
+            _git(derived, "config", "user.name", "Test")
+            (derived / "project-status.json").write_text(json.dumps({
+                "name": "Partial Watch",
+                "kind": "project",
+                "stage": "02",
+                "focus": "Upgrade",
+                "template_revision": rev1,
+                "boilerplate": {"repo": boilerplate_upgrade.DEFAULT_REPO, "version": "1.0.0", "revision": rev1, "synced_at": "2026-12-01"},
+            }), encoding="utf-8")
+            (derived / "tools" / "release.json").write_text('{"custom":"owned"}\n', encoding="utf-8")
+            _commit_all(derived, "derived init")
+
+            # Upstream v1.1.0 adds a new managed tool & workflow while modifying template-only fleet-check.yml
+            v2_manifest = {
+                "schema_version": 1,
+                "managed": ["tools/project.py", "tools/security_gate.py", ".github/workflows/security-scan.yml"],
+                "merge": ["README.md"],
+                "project_owned": ["project-status.json", "tools/release.json"],
+                "template_only": [".github/workflows/fleet-check.yml"],
+            }
+            (upstream / "tools" / "boilerplate-manifest.json").write_text(json.dumps(v2_manifest), encoding="utf-8")
+            (upstream / "tools" / "project.py").write_text("# v2\n", encoding="utf-8")
+            (upstream / "tools" / "security_gate.py").write_text("# new managed tool\n", encoding="utf-8")
+            (upstream / ".github" / "workflows" / "security-scan.yml").write_text("name: Sec\n", encoding="utf-8")
+            (upstream / ".github" / "workflows" / "fleet-check.yml").write_text("name: Fleet\n", encoding="utf-8")
+            (upstream / "tools" / "release.json").write_text('{"custom":"changed-upstream"}\n', encoding="utf-8")
+            (upstream / "README.md").write_text("# Base v2\n", encoding="utf-8")
+            (upstream / "CHANGELOG.md").write_text("## [v1.1.0] - 2026-12-09\n- v2\n## [v1.0.0] - 2026-12-01\n- Init\n", encoding="utf-8")
+            rev2 = _commit_all(upstream, "v2")
+            _git(upstream, "tag", "-a", "v1.1.0", "-m", "v1.1.0")
+            _git(tmp_path, "clone", "--bare", str(upstream), str(bare))
+
+            url = bare.as_uri()
+            partial = boilerplate_upgrade.upgrade_apply(derived, remote_url=url, managed_only=True)
+            self.assertEqual(partial["conflicts"], [])
+            self.assertTrue((derived / "tools" / "security_gate.py").is_file())
+            self.assertTrue((derived / ".github" / "workflows" / "security-scan.yml").is_file())
+            self.assertFalse((derived / ".github" / "workflows" / "fleet-check.yml").exists())
+            self.assertIn("owned", (derived / "tools" / "release.json").read_text(encoding="utf-8"))
+            st_partial = project.read_status(derived)
+            self.assertEqual(st_partial["boilerplate"]["version"], "1.0.0")
+            self.assertEqual(st_partial["boilerplate"]["pending_target_version"], "1.1.0")
+            self.assertIn("README.md", st_partial["boilerplate"]["pending_merge_paths"])
+            _commit_all(derived, "managed only commit")
+
+            # Completing full upgrade applies deferred merge paths idempotently and clears pending markers!
+            full = boilerplate_upgrade.upgrade_apply(derived, remote_url=url, managed_only=False)
+            self.assertEqual(full["conflicts"], [])
+            self.assertEqual((derived / "README.md").read_text(encoding="utf-8"), "# Base v2\n")
+            st_full = project.read_status(derived)
+            self.assertEqual(st_full["boilerplate"]["version"], "1.1.0")
+            self.assertEqual(st_full["boilerplate"]["revision"], rev2)
+            self.assertNotIn("pending_merge_paths", st_full["boilerplate"])
+
+            # Repair restores a deleted managed file cleanly
+            (derived / "tools" / "security_gate.py").unlink()
+            rep = boilerplate_upgrade.repair_boilerplate(derived, remote_url=url)
+            self.assertIn("tools/security_gate.py", rep["restored"])
+            self.assertTrue((derived / "tools" / "security_gate.py").is_file())
+
+    def test_atomic_locks_lease_checks_and_scoped_github_unlock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            l1 = project.acquire_lock(temp_root, owner="worker", note="task 1", ttl_minutes=30)
+            self.assertTrue(l1["lease_id"])
+            # Identical worker name must NOT clobber active lock!
+            with self.assertRaisesRegex(ValueError, "Blocked"):
+                project.acquire_lock(temp_root, owner="worker", note="task 2")
+            # Renewal works only with matching lease_id & owner
+            renewed = project.acquire_lock(temp_root, owner="worker", lease_id=l1["lease_id"], renew=True, ttl_minutes=60)
+            self.assertEqual(renewed["lease_id"], l1["lease_id"])
+            with self.assertRaisesRegex(ValueError, "held by worker"):
+                project.release_lock(temp_root, owner="other-worker")
+            with self.assertRaisesRegex(ValueError, "mismatch"):
+                project.release_lock(temp_root, lease_id="wrong-lease")
+            self.assertTrue(project.release_lock(temp_root, owner="worker", lease_id=l1["lease_id"])["released"])
+
+            # Scoped GitHub unlock closes ONLY stored issue #41, leaving #42 open
+            closed_nums = []
+            def fake_subproc(cmd, **_kw):
+                if cmd[:3] == ["gh", "issue", "close"]:
+                    closed_nums.append(int(cmd[3]))
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            with (
+                mock.patch.object(project.subprocess, "run", side_effect=fake_subproc),
+                mock.patch.object(project.subprocess, "check_output", return_value="https://github.com/o/r/issues/41\n"),
+                mock.patch.object(project, "_resolve_github_slug", return_value="o/r"),
+            ):
+                gh_lock = project.acquire_lock(temp_root, owner="worker", github=True)
+                self.assertEqual(gh_lock["github_issue_number"], 41)
+                res = project.release_lock(temp_root, owner="worker", lease_id=gh_lock["lease_id"], github=True)
+                self.assertEqual(res["closed_issues"], [41])
+                self.assertEqual(closed_nums, [41])
+
+            # Failed GitHub close keeps lock + retry metadata
+            with (
+                mock.patch.object(project.subprocess, "run", side_effect=[subprocess.CompletedProcess([], 0, "", ""), subprocess.CalledProcessError(1, "gh")]),
+                mock.patch.object(project.subprocess, "check_output", return_value="https://github.com/o/r/issues/55\n"),
+                mock.patch.object(project, "_resolve_github_slug", return_value="o/r"),
+            ):
+                gh_lock2 = project.acquire_lock(temp_root, owner="worker", github=True)
+                with self.assertRaisesRegex(ValueError, "retained for retry"):
+                    project.release_lock(temp_root, owner="worker", lease_id=gh_lock2["lease_id"], github=True)
+                retained = project.read_lock(project.lock_file_path(temp_root))
+                self.assertTrue(retained["pending_github_close"])
+                self.assertEqual(retained["github_issue_number"], 55)

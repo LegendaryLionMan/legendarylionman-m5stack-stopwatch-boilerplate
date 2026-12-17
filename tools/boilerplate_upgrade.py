@@ -74,7 +74,9 @@ def load_manifest(root: Path) -> dict[str, Any]:
 
 
 def _match_pattern(rel_posix: str, pattern: str) -> bool:
-    pat = pattern.replace("\\", "/").lstrip("./")
+    pat = pattern.replace("\\", "/")
+    while pat.startswith("./"):
+        pat = pat[2:]
     if pat.endswith("/**"):
         prefix = pat[:-3].rstrip("/")
         return rel_posix == prefix or rel_posix.startswith(prefix + "/")
@@ -82,13 +84,60 @@ def _match_pattern(rel_posix: str, pattern: str) -> bool:
 
 
 def classify_path(rel_path: str, manifest: dict[str, Any]) -> str:
-    """Classify a repo-relative path into project_owned, managed, merge, or unclassified."""
-    rel_posix = rel_path.replace("\\", "/").lstrip("./")
-    for category in ("project_owned", "managed", "merge"):
+    """Classify a repo-relative path into project_owned, template_only, managed, merge, or unclassified."""
+    rel_posix = rel_path.replace("\\", "/")
+    while rel_posix.startswith("./"):
+        rel_posix = rel_posix[2:]
+    for category in ("project_owned", "template_only", "managed", "merge"):
         for pattern in manifest.get(category, ()):
             if _match_pattern(rel_posix, pattern):
                 return category
     return "unclassified"
+
+
+def _load_manifest_at_ref(root: Path, git_ref: str) -> dict[str, Any] | None:
+    proc = subprocess.run(
+        ["git", "show", f"{git_ref}:{MANIFEST_PATH}"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    try:
+        data = json.loads(proc.stdout)
+        if all(isinstance(data.get(k), list) for k in ("managed", "merge", "project_owned")):
+            return data
+    except (ValueError, json.JSONDecodeError):
+        pass
+    return None
+
+
+def classify_path_reconciled(
+    rel_path: str,
+    *,
+    local_manifest: dict[str, Any],
+    base_manifest: dict[str, Any] | None = None,
+    target_manifest: dict[str, Any] | None = None,
+) -> str:
+    """Conservatively reconcile classification across base, local, and target manifests."""
+    local_cat = classify_path(rel_path, local_manifest)
+    base_cat = classify_path(rel_path, base_manifest) if base_manifest else "unclassified"
+    target_cat = classify_path(rel_path, target_manifest) if target_manifest else "unclassified"
+
+    if "project_owned" in (local_cat, base_cat):
+        return "project_owned"
+    if "template_only" in (target_cat, local_cat):
+        return "template_only"
+    if target_cat == "managed":
+        return "managed"
+    if target_cat == "merge" and local_cat == "unclassified":
+        return "merge"
+    if local_cat != "unclassified":
+        return local_cat
+    if target_cat != "unclassified":
+        return target_cat
+    return base_cat
 
 
 def parse_changelog_between(
@@ -273,12 +322,15 @@ def read_lineage(state: dict[str, Any], repo: str = DEFAULT_REPO) -> dict[str, A
 def write_lineage(state: dict[str, Any], lineage: dict[str, Any], repo: str = DEFAULT_REPO) -> dict[str, Any]:
     """Store ``lineage`` for ``repo`` in ``state``; preserves other boilerplates in list blocks."""
     target_canon = canonical_repo(lineage.get("repo") or repo)
-    entry = {
+    entry: dict[str, Any] = {
         "repo": target_canon,
         "version": normalize_version(str(lineage["version"])),
         "revision": str(lineage["revision"]),
         "synced_at": str(lineage.get("synced_at") or date.today().isoformat()),
     }
+    for extra_key in ("pending_target_version", "pending_target_revision", "pending_merge_paths"):
+        if lineage.get(extra_key):
+            entry[extra_key] = lineage[extra_key]
     block = state.get("boilerplate")
     if isinstance(block, list):
         updated_list: list[Any] = []
@@ -543,7 +595,15 @@ def upgrade_check(
     }
 
 
-def _diff_entries(root: Path, from_ref: str, to_ref: str, manifest: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+def _diff_entries(
+    root: Path,
+    from_ref: str,
+    to_ref: str,
+    local_manifest: dict[str, Any],
+    *,
+    base_manifest: dict[str, Any] | None = None,
+    target_manifest: dict[str, Any] | None = None,
+) -> dict[str, list[dict[str, str]]]:
     raw = subprocess.check_output(
         ["git", "diff", "--name-status", "--no-renames", from_ref, to_ref],
         cwd=root,
@@ -553,13 +613,19 @@ def _diff_entries(root: Path, from_ref: str, to_ref: str, manifest: dict[str, An
         "managed": [],
         "merge": [],
         "project_owned": [],
+        "template_only": [],
         "unclassified": [],
     }
     for line in raw.splitlines():
         if not line.strip():
             continue
         status, _, path = line.partition("\t")
-        cat = classify_path(path, manifest)
+        cat = classify_path_reconciled(
+            path,
+            local_manifest=local_manifest,
+            base_manifest=base_manifest,
+            target_manifest=target_manifest,
+        )
         grouped[cat].append({"status": status.strip(), "path": path})
     return grouped
 
@@ -575,8 +641,17 @@ def upgrade_plan(
     from_ref, to_ref, from_ver, target_ver = _resolve_refs(
         root, info, to_version=to_version, remote_url=remote_url
     )
-    manifest = load_manifest(root)
-    grouped = _diff_entries(root, from_ref, to_ref, manifest)
+    local_manifest = load_manifest(root)
+    base_manifest = _load_manifest_at_ref(root, from_ref)
+    target_manifest = _load_manifest_at_ref(root, to_ref)
+    grouped = _diff_entries(
+        root,
+        from_ref,
+        to_ref,
+        local_manifest,
+        base_manifest=base_manifest,
+        target_manifest=target_manifest,
+    )
     changelog_text = subprocess.check_output(
         ["git", "show", f"{to_ref}:CHANGELOG.md"], cwd=root, text=True
     )
@@ -589,6 +664,72 @@ def upgrade_plan(
         "changes": grouped,
         "changelog_entries": entries,
     }
+
+
+def repair_boilerplate(
+    root: Path,
+    *,
+    to_version: str | None = None,
+    remote_url: str | None = None,
+) -> dict[str, Any]:
+    """Backfill missing managed files from the recorded or target boilerplate revision."""
+    root = Path(root).resolve()
+    info = get_version_info(root, remote_url=remote_url)
+    repo = info["boilerplate_repo"]
+    if remote_url or not (info.get("current_revision") and subprocess.run(
+        ["git", "rev-parse", "--verify", f"{info['current_revision']}^{{commit}}"],
+        cwd=root, capture_output=True
+    ).returncode == 0):
+        fetch_boilerplate(root, repo, remote_url=remote_url)
+
+    target_ref = None
+    if to_version:
+        target_ref = f"{TAG_NAMESPACE}/v{normalize_version(to_version)}"
+    elif info.get("current_version"):
+        cand = f"{TAG_NAMESPACE}/v{info['current_version']}"
+        if subprocess.run(["git", "rev-parse", "--verify", f"{cand}^{{commit}}"], cwd=root, capture_output=True).returncode == 0:
+            target_ref = cand
+    if not target_ref and info.get("current_revision"):
+        target_ref = info["current_revision"]
+    if not target_ref:
+        raise ValueError("Cannot locate boilerplate revision to repair from.")
+
+    local_manifest = load_manifest(root)
+    target_manifest = _load_manifest_at_ref(root, target_ref) or local_manifest
+    tracked_raw = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", target_ref],
+        cwd=root,
+        text=True,
+    )
+    restored: list[str] = []
+    for rel in tracked_raw.splitlines():
+        if not rel.strip():
+            continue
+        cat = classify_path_reconciled(rel, local_manifest=local_manifest, target_manifest=target_manifest)
+        if cat != "managed":
+            continue
+        dst = root / rel
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            content = subprocess.check_output(["git", "show", f"{target_ref}:{rel}"], cwd=root)
+            dst.write_bytes(content)
+            restored.append(rel)
+    return {"ref": target_ref, "restored": restored}
+
+
+def _matches_target_ref(root: Path, to_ref: str, item: dict[str, str]) -> bool:
+    """Return True when the local working tree already matches ``to_ref`` for ``item``."""
+    rel = item["path"]
+    status = item["status"][:1].upper()
+    target_path = root / rel
+    if status == "D":
+        return not target_path.exists()
+    if not target_path.is_file():
+        return False
+    proc = subprocess.run(["git", "show", f"{to_ref}:{rel}"], cwd=root, capture_output=True)
+    if proc.returncode != 0:
+        return False
+    return target_path.read_bytes() == proc.stdout
 
 
 def upgrade_apply(
@@ -615,7 +756,19 @@ def upgrade_apply(
     ).strip()
 
     categories = ["managed"] if managed_only else ["managed", "merge"]
-    selected_paths = [item["path"] for cat in categories for item in plan["changes"][cat]]
+    candidate_items = [item for cat in categories for item in plan["changes"][cat]]
+    selected_paths = [
+        item["path"] for item in candidate_items if not _matches_target_ref(root, to_ref, item)
+    ]
+    pending_merge_paths = (
+        [
+            item["path"]
+            for item in plan["changes"]["merge"]
+            if not _matches_target_ref(root, to_ref, item)
+        ]
+        if managed_only
+        else []
+    )
 
     branch_name = branch or f"chore/boilerplate-upgrade-v{target_ver}"
     current_branch = subprocess.check_output(
@@ -656,16 +809,36 @@ def upgrade_apply(
         state = _read_status_json(root)
         existing_lineage = read_lineage(state) or {}
         repo = canonical_repo(existing_lineage.get("repo"))
-        write_lineage(
-            state,
-            {
-                "repo": repo,
-                "version": target_ver,
-                "revision": target_rev,
-                "synced_at": date.today().isoformat(),
-            },
-            repo=repo,
-        )
+        if pending_merge_paths:
+            # Keep baseline version/revision until merge-classified paths are also reconciled.
+            base_ver = plan["from_version"] or existing_lineage.get("version") or target_ver
+            base_rev = existing_lineage.get("revision") or subprocess.check_output(
+                ["git", "rev-parse", f"{from_ref}^{{commit}}"], cwd=root, text=True
+            ).strip()
+            write_lineage(
+                state,
+                {
+                    "repo": repo,
+                    "version": base_ver,
+                    "revision": base_rev,
+                    "synced_at": existing_lineage.get("synced_at") or date.today().isoformat(),
+                    "pending_target_version": target_ver,
+                    "pending_target_revision": target_rev,
+                    "pending_merge_paths": pending_merge_paths,
+                },
+                repo=repo,
+            )
+        else:
+            write_lineage(
+                state,
+                {
+                    "repo": repo,
+                    "version": target_ver,
+                    "revision": target_rev,
+                    "synced_at": date.today().isoformat(),
+                },
+                repo=repo,
+            )
         _write_status_json(root, state)
 
     return {
@@ -674,6 +847,7 @@ def upgrade_apply(
         "to_version": target_ver,
         "target_revision": target_rev,
         "applied_paths": applied_paths,
+        "pending_merge_paths": pending_merge_paths,
         "skipped_project_owned": [item["path"] for item in plan["changes"]["project_owned"]],
         "conflicts": conflicts,
         "changelog_entries": plan["changelog_entries"],

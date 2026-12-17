@@ -18,11 +18,12 @@
     "tools/bench_hw.py",
     "tools/build_pages_hub.py",
     "tools/release_package.py",
+    "tools/flash_update.py",
+    "tools/png_inspect.py",
     "03. Testing/host/**",
     ".github/workflows/auto-release.yml",
     ".github/workflows/dependency-review.yml",
     ".github/workflows/deps-check.yml",
-    ".github/workflows/fleet-check.yml",
     ".github/workflows/pages.yml",
     ".github/workflows/security-scan.yml",
     ".github/CONTRIBUTING.md",
@@ -81,5 +82,8 @@
     "04. Documentation/header-banner.png",
     "04. Documentation/PROJECTS.md",
     "qa_screenshots/**"
+  ],
+  "template_only": [
+    ".github/workflows/fleet-check.yml"
   ]
 }

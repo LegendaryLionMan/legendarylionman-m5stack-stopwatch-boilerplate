@@ -271,3 +271,70 @@ test("Offline page fits a narrow viewport and prints", () => runPage(async page 
   const pdf = await page.pdf({ format: "A4" });
   assert.equal(pdf.subarray(0, 4).toString("ascii"), "%PDF");
 }, { viewport: { width: 360, height: 800 } }));
+
+test("Hotspot distinguishes temporary 429/503 from terminal session end and hits 44px controls", () => runPage(async page => {
+  const key = "c".repeat(32);
+  let mode = "ok";
+  await page.route(hotspotUrl, route => route.fulfill({
+    body: readFileSync(localPage, "utf-8"),
+    contentType: "text/html",
+  }));
+  await page.route(hotspotUrl + "api/setup", async route => {
+    const command = route.request().postDataJSON();
+    if (mode === "rate_limited") {
+      return route.fulfill({ status: 429, json: { ok: false, reason: "rate_limited", error: "Slow down." } });
+    }
+    if (mode === "limit_reached") {
+      return route.fulfill({ status: 429, json: { ok: false, reason: "request_limit_reached", error: "Request limit hit." } });
+    }
+    if (mode === "busy") {
+      return route.fulfill({ status: 503, json: { ok: false, reason: "busy", error: "Watch busy." } });
+    }
+    if (mode === "expired") {
+      return route.fulfill({ status: 503, json: { ok: false, reason: "session_expired", error: "Session ended." } });
+    }
+    if (mode === "legacy503") {
+      return route.fulfill({ status: 503, body: "The hotspot session has ended." });
+    }
+    const responses = { hello, "diagnostics.get": diagnostics, "settings.set": { brightness: command.brightness } };
+    await route.fulfill({ json: { id: command.id, ok: true, data: responses[command.cmd] } });
+  });
+
+  await page.goto(hotspotUrl);
+  assert.equal(await page.locator("#brightness").evaluate(el => el.getBoundingClientRect().height) >= 44, true);
+
+  await page.locator("#key").fill(key);
+  await page.locator("#connect").click();
+  await waitForText(page, "status", "Watch connected.");
+
+  // Temporary 429 rate_limited keeps session & readings alive
+  mode = "rate_limited";
+  await page.locator("#refresh").click();
+  await waitForText(page, "status", "Slow down.");
+  await waitForText(page, "battery-percent", "67%");
+
+  // Temporary 503 busy keeps session alive
+  mode = "busy";
+  await page.locator("#refresh").click();
+  await waitForText(page, "status", "Watch busy.");
+  await waitForText(page, "battery-percent", "67%");
+
+  // Terminal 429 request_limit_reached clears readings & disables Save
+  await page.locator("#brightness").fill("200");
+  assert.equal(await page.locator("#save").isDisabled(), false);
+  mode = "limit_reached";
+  await page.locator("#save").click();
+  await waitForText(page, "status", "Request limit hit.");
+  await waitForText(page, "battery-percent", "\u2014");
+  assert.equal(await page.locator("#save").isDisabled(), true);
+
+  // Reconnect and hit legacy ambiguous 503 -> conservatively disconnects & clears state
+  mode = "ok";
+  await page.locator("#key").fill(key);
+  await page.locator("#connect").click();
+  await waitForText(page, "status", "Watch connected.");
+  mode = "legacy503";
+  await page.locator("#refresh").click();
+  await waitForText(page, "battery-percent", "\u2014");
+  assert.equal(await page.locator("#refresh").isDisabled(), true);
+}));
