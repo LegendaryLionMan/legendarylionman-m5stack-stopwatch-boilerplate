@@ -224,6 +224,20 @@ void http_headers(httpd_req_t* request) {
     httpd_resp_set_hdr(request, "Referrer-Policy", "no-referrer");
 }
 
+esp_err_t reject_http_json(httpd_req_t* request, const char* status, const char* reason, const char* message) {
+    http_headers(request);
+    httpd_resp_set_status(request, status);
+    httpd_resp_set_type(request, kJsonType);
+    JsonDocument doc;
+    doc["ok"] = false;
+    doc["reason"] = reason;
+    doc["error"] = message;
+    char buf[192];
+    const size_t n = serializeJson(doc, buf, sizeof(buf));
+    httpd_resp_send(request, buf, n);
+    return ESP_FAIL;  // Close the socket, including when its request body is unread.
+}
+
 esp_err_t reject_http(httpd_req_t* request, const char* status, const char* message) {
     http_headers(request);
     httpd_resp_set_status(request, status);
@@ -266,14 +280,17 @@ esp_err_t serve_command(httpd_req_t* request) {
     const uint32_t now_ms = millis();
     if (!header_equals(request, "Host", kApAddress) ||
         !header_equals(request, "Origin", kApOrigin) || !authorized(request)) {
-        return reject_http(request, "403 Forbidden", "Check the setup key and watch address.");
+        return reject_http_json(request, "403 Forbidden", "unauthorized", "Check the setup key and watch address.");
     }
     if (now_ms - hotspot_started_at >= kApLifetimeMs) {
-        return reject_http(request, "503 Service Unavailable", "The hotspot session has ended.");
+        return reject_http_json(request, "503 Service Unavailable", "session_expired", "The hotspot session has ended.");
     }
-    if (requests_served >= kSessionRequestLimit ||
-        (requests_served != 0 && now_ms - last_request_at < kMinimumRequestIntervalMs)) {
-        return reject_http(request, "429 Too Many Requests", "Slow down or restart the hotspot.");
+    if (requests_served >= kSessionRequestLimit) {
+        return reject_http_json(request, "429 Too Many Requests", "request_limit_reached",
+                                "Hotspot request limit reached. Restart the hotspot.");
+    }
+    if (requests_served != 0 && now_ms - last_request_at < kMinimumRequestIntervalMs) {
+        return reject_http_json(request, "429 Too Many Requests", "rate_limited", "Slow down and try again.");
     }
     if (!header_equals(request, "Content-Type", kJsonType)) {
         return reject_http(request, "415 Unsupported Media Type", "Expected a JSON request.");
@@ -302,10 +319,10 @@ esp_err_t serve_command(httpd_req_t* request) {
         return reject_http(request, "408 Request Timeout", "The request was incomplete.");
     }
     if (command.queued_at - hotspot_started_at >= kApLifetimeMs) {
-        return reject_http(request, "503 Service Unavailable", "The hotspot session has ended.");
+        return reject_http_json(request, "503 Service Unavailable", "session_expired", "The hotspot session has ended.");
     }
     if (xQueueSend(commands, &command, 0) != pdTRUE) {
-        return reject_http(request, "503 Service Unavailable", "The watch is busy.");
+        return reject_http_json(request, "503 Service Unavailable", "busy", "The watch is busy.");
     }
 
     HttpReply reply{};
@@ -313,7 +330,7 @@ esp_err_t serve_command(httpd_req_t* request) {
         const auto elapsed = millis() - command.queued_at;
         if (elapsed >= kHttpLoopWaitMs ||
             xQueueReceive(replies, &reply, pdMS_TO_TICKS(kHttpLoopWaitMs - elapsed)) != pdTRUE) {
-            return reject_http(request, "503 Service Unavailable", "The watch is busy.");
+            return reject_http_json(request, "503 Service Unavailable", "busy", "The watch is busy.");
         }
     } while (reply.sequence != command.sequence);
     if (reply.body[0] == '\0') {

@@ -10,6 +10,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import boilerplate_upgrade
+import png_inspect
 import project
 import security_audit
 
@@ -56,24 +57,16 @@ ALLOWED_ROOT_DIRS = {
 
 
 def _read_png_meta(path: Path):
-    data = path.read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{path} is not a valid PNG"
-    pos = 8
-    ihdr = None
-    idat = bytearray()
-    while pos < len(data):
-        length = struct.unpack(">I", data[pos:pos + 4])[0]
-        kind = data[pos + 4:pos + 8]
-        payload = data[pos + 8:pos + 8 + length]
-        if kind == b"IHDR":
-            ihdr = struct.unpack(">IIBBBBB", payload)
-        elif kind == b"IDAT":
-            idat.extend(payload)
-        elif kind == b"IEND":
-            break
-        pos += 12 + length
-    assert ihdr is not None, f"Missing IHDR in {path}"
-    return ihdr, bytes(idat)
+    decoded = png_inspect.decode_png(path, decode_pixels=False)
+    return (
+        decoded.width,
+        decoded.height,
+        decoded.bit_depth,
+        decoded.color_type,
+        decoded.compression,
+        decoded.filter_method,
+        decoded.interlace,
+    ), b""
 
 
 def _status_json():
@@ -135,15 +128,10 @@ class HygieneTests(unittest.TestCase):
                 f"Expected one {prefix}*.png round capture in {qa_dir}, found {[m.name for m in matches]}",
             )
             path = matches[0]
-            (width, height, bit_depth, color_type, *_), idat = _read_png_meta(path)
             if mode == "full":
-                self.assertEqual((width, height, bit_depth, color_type), (468, 468, 8, 6), path.name)
-                raw = zlib.decompress(idat)
-                stride = 1 + width * 4
-                for x, y in ((0, 0), (467, 0), (0, 467), (467, 467)):
-                    alpha = raw[y * stride + 1 + x * 4 + 3]
-                    self.assertEqual(alpha, 0, f"{path.name} corner {(x, y)} must be transparent")
+                png_inspect.verify_round_rgba_png(path, size=468)
             else:
+                (width, height, bit_depth, color_type, *_), _ = _read_png_meta(path)
                 self.assertEqual((width, height, bit_depth), (468, 468, 8), path.name)
                 self.assertIn(color_type, (2, 6), path.name)
 

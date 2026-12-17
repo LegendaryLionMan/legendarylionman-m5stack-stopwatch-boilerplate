@@ -70,7 +70,7 @@
     }
     .watch span { opacity: var(--display-opacity, .57); }
     .brightness { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
-    input[type="range"] { width: 100%; accent-color: var(--action); margin: .6rem 0 1rem; }
+    input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--action); margin: .25rem 0 .65rem; cursor: pointer; }
     .reference { padding-top: 1rem; border-top: 1px solid var(--edge); }
     .reference p { color: var(--muted); margin: .65rem 0 0; }
     [hidden] { display: none !important; }
@@ -319,9 +319,32 @@
             throw connectionEnded();
           });
           if (!response.ok) {
-            if (response.status === 403) throw new ConnectionError("Check the setup key from the USB serial monitor.");
-            if (response.status === 429) throw new Error("Hotspot request limit reached. Wait briefly or restart the hotspot.");
-            throw new Error("The watch hotspot is unavailable. Check the connection and try again.");
+            let reason = "";
+            let errorText = "";
+            try {
+              const raw = await response.text();
+              if (raw.trim().startsWith("{")) {
+                const parsed = JSON.parse(raw);
+                reason = String(parsed.reason || "");
+                errorText = String(parsed.error || "");
+              }
+            } catch {}
+            if (response.status === 401 || response.status === 403) {
+              throw new ConnectionError(errorText || "Check the setup key from the USB serial monitor.");
+            }
+            if (response.status === 429) {
+              if (reason === "rate_limited") {
+                throw new Error(errorText || "Sending too quickly. Wait briefly and try again.");
+              }
+              throw new ConnectionError(errorText || "Hotspot request limit reached. Restart the hotspot and reconnect.");
+            }
+            if (response.status === 503) {
+              if (reason === "busy") {
+                throw new Error(errorText || "The watch is busy. Try again.");
+              }
+              throw new ConnectionError(errorText || "The hotspot session has ended. Restart the hotspot and reconnect.");
+            }
+            throw new Error(errorText || "The watch hotspot request failed. Check the connection and try again.");
           }
           return await response.json().catch(error => {
             if (signal.aborted || error.name === "TypeError") throw connectionEnded();

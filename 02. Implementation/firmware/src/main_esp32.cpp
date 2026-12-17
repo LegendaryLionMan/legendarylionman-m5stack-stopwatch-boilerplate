@@ -126,7 +126,14 @@ void setup() {
         Serial.println("StopWatch startup: unexpected board or panel");
         return;
     }
+#ifdef STOPWATCH_MODULE_SETUP
+    stopwatch_setup::begin();
+#else
     screen.setBrightness(128);
+#endif
+#ifdef STOPWATCH_MODULE_POWER
+    stopwatch_power::poll(millis());
+#endif
 #ifdef STOPWATCH_MODULE_LVGL
     lvgl_ready = stopwatch_lvgl::begin();
     if (lvgl_ready) {
@@ -147,12 +154,6 @@ void setup() {
     ready = true;
     Serial.printf("StopWatch ready: %d x %d, PSRAM %u bytes\n",
                   width, height, psram_bytes);
-#ifdef STOPWATCH_MODULE_POWER
-    stopwatch_power::poll(millis());
-#endif
-#ifdef STOPWATCH_MODULE_SETUP
-    stopwatch_setup::begin();
-#endif
 }
 
 void loop() {

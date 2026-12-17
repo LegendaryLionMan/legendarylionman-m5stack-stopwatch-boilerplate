@@ -3,7 +3,7 @@
   "title_white": "STOPWATCH",
   "title_gold": "BOILERPLATE",
   "subtitle": "Starter Firmware, LVGL 9.6 Preview & Offline Setup Companion",
-  "description": "Portable C++20 timer core, M5GFX + LVGL 9.6 468×468 AMOLED dial, power telemetry, Web Serial & hotspot companion, and tidy multi-agent CI.",
+  "description": "Portable GNU++17 timer core, M5GFX + LVGL 9.6 468×468 AMOLED dial, power telemetry, Web Serial & hotspot companion, and tidy multi-agent CI.",
   "pills": [
     {
       "label": "468×468 Round AMOLED",
@@ -27,10 +27,11 @@
     "heading": "STOPWATCH",
     "time": "00:12.4",
     "status": "RUNNING",
-    "primary_btn": "A  Start",
+    "primary_btn": "A  Pause",
     "secondary_btn": "B  Reset"
   },
   "github": {
+    "repo": "LegendaryLionMan/legendarylionman-m5stack-stopwatch-boilerplate",
     "description": "M5Stack StopWatch C152 (ESP32-S3R8 · 468×468 AMOLED) boilerplate — starter firmware, LVGL 9.6 preview, Web Serial/hotspot companion, QA gallery & multi-agent upgrades.",
     "topics": [
       "m5stack",
