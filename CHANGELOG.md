@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.4] - 2026-12-17
+
 ### Fixed
 - **Flash Data Safety & Checked CLI Updater (`R01`, `tools/release_package.py`, `tools/build_pages_hub.py`, `tools/flash_update.py`, `tools/project.py`, closes #27)**: Marked merged `0x0000` ESP Web Tools installations explicitly as **Fresh Install (overwrites NVS `0x9000–0xDFFF`)** with required confirmation, packaged standalone `*-firmware.bin` + `release-metadata.json` alongside `*-merged.bin`, and added verified inactive-OTA-slot CLI updates (`python tools/project.py update`) that check chip/board/family/schema/partition map and 4 KiB sector bounds before flashing.
 - **Atomic Pages Staging & Verified Release Assets (`R02`, `R13`, `tools/build_pages_hub.py`, `.github/workflows/pages.yml`, closes #28, #37)**: Guarded `--out` against repo root, symlinks, overlaps, and non-sentinel directories with temp staging/rollback; replaced silent `|| true` asset downloads with `SHA256SUMS.txt` verification and duplicate-slug/mixed-version rejection.
@@ -19,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Upgrade notes for derived projects
 - Automatic via `project.py upgrade --apply`: installs updated `tools/` scripts (including new `tools/flash_update.py` and `tools/png_inspect.py`), `03. Testing/host/**`, hardened `.github/workflows/{auto-release,deps-check,pages,security-scan}.yml`, updated docs, and synced `maintain-project-docs` skill while keeping `tools/release.json` and `tools/deps-policy.json` untouched as `project_owned`.
 - Review 3-way merges on `companion/index.html` (`R19`/`R20`), `quick-reference.html` (`R20`), `.github/workflows/release.yml` (`R05`/`R07`/`R14`), `.github/workflows/verify.yml` (`R14`), and `05. Go-Live/RELEASE.md` (`R23`). If an app ran `--managed-only` earlier, run a full `python tools/project.py upgrade --apply` (or `--repair` if managed files were missed).
+
+### Pull requests
+- fix: harden flashing, locks, workflows, budgets, companion, and docs (R01-R23) (#52)
 
 ## [v1.7.3] - 2026-12-16
 
