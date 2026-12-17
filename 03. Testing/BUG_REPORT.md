@@ -107,7 +107,33 @@ Replace the example with the case ID and use its lowercase form in the link.
 **Evidence.** The source checked the deadline before each blocking read and did not check it after the final read. The handler now checks both the complete-body deadline and the session age before queuing, and uses HTTP 408 when the body receive times out.
 **Fix and retest.** Verify on live hardware that incomplete or late bodies do not change settings and that a request does not receive service once the session has expired. The pre-dispatch checks complement the main-loop session expiry check.
 
+### BUG-006
+
+**Title.** Unsupported feature combinations produced a build command.
+**Current state.** Medium, fixed and browser-tested against the 2026-12-17 changes to `571d0c9`.
+**Evidence.** Touch plus hotspot displayed the LVGL environment and command despite the missing hotspot module.
+**Fix and retest.** Match every requested feature. The browser test checks all 16 combinations, reset and the static fallback.
+
+### BUG-007
+
+**Title.** Selector links resolved outside the published project or led to a missing file.
+**Current state.** Medium, fixed and tested on staged Pages output against the 2026-12-17 changes to `571d0c9`.
+**Evidence.** The root copy used `../` links. The owner card targeted a missing documentation copy.
+**Fix and retest.** Generate both copies from one source. Check each target, custom paths and disabled companion links.
+
+### BUG-008
+
+**Title.** Documentation checks silently skipped a checkout inside a scratch directory.
+**Current state.** Medium, fixed by limiting exclusions to paths relative to the project root.
+**Evidence.** On `571d0c9`, an intentionally broken link under `.tmp/generated/README.md` produced zero errors.
+**Fix and retest.** The nested fixture now reports the link, an unexplained diagram and a long step. Internal scratch files stay excluded.
+
 ## Debug sessions
+
+### 2026-12-17 · Firmware selector and Pages
+
+- **Result.** Reproduced BUG-006 and BUG-007 on `571d0c9`. Verified the fixes with Chromium and Pages fixtures.
+- **Handoff.** Check both live routes after publication. BUG-002 and BUG-005 still require physical retests.
 
 ### 2026-12-04 · Independent defect report and sibling review
 

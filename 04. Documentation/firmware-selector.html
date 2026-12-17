@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0b1120">
+  <meta name="description" content="Compare StopWatch firmware features offline and check how to keep saved settings.">
   <title>M5Stack StopWatch C152 — Offline Firmware Selector</title>
   <style>
     :root {
@@ -47,6 +48,7 @@
       }
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       padding:
@@ -117,6 +119,7 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    label.opt:has(:checked) { border-color: var(--accent); background: var(--info-bg); }
     .opt-title { font-weight: 700; display: block; }
     .opt-sub { font-size: 0.86rem; color: var(--muted); display: block; }
     .actions {
@@ -148,6 +151,8 @@
     }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .pill {
+      max-width: 100%;
+      overflow-wrap: anywhere;
       display: inline-block;
       padding: 0.15rem 0.55rem;
       border-radius: 999px;
@@ -175,7 +180,7 @@
       border-radius: 4px;
       overflow-wrap: anywhere;
     }
-    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+    .table-wrap { overflow-wrap: anywhere; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td {
       text-align: left;
@@ -183,8 +188,14 @@
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
-    th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    th { font-size: 0.82rem; color: var(--muted); }
+    thead th { text-transform: uppercase; letter-spacing: 0.04em; }
+    tbody th { white-space: nowrap; }
     @media (max-width: 760px) {
+      .hero, .card { padding: 1rem; }
+      .actions > * { width: 100%; }
+      .table-wrap th, .table-wrap td { padding: 0.5rem 0.25rem; }
+      .table-wrap th { font-size: 0.73rem; }
       .grid { grid-template-columns: 1fr; }
       dl.spec > div { grid-template-columns: 1fr; gap: 0.15rem; }
     }
@@ -196,11 +207,12 @@
 <body>
   <main>
     <header class="hero">
-      <p class="eyebrow">M5Stack StopWatch C152 · Offline Decision Helper (Read-Only)</p>
-      <h1>Choose Your StopWatch Firmware Profile</h1>
-      <p class="muted">Compare the 5 starter PlatformIO profiles offline before building or flashing. Selecting options here never connects to a watch or writes flash.</p>
-      <div class="readonly-note" role="status">
-        <strong>Read-only helper:</strong> Fresh Install (<code>*-merged.bin</code> at <code>0x0000</code>) erases saved NVS settings (<code>0x9000–0xDFFF</code>). To keep saved brightness when updating compatible installed firmware, use <code>tools/flash_update.py</code> after passing all 4 verification checks.
+      <p class="eyebrow">M5Stack StopWatch C152 · Offline guide</p>
+      <h1>Choose a firmware profile</h1>
+      <p class="muted">Compare five starter builds. This guide never connects to your watch or writes flash.</p>
+      <div class="readonly-note">
+        <strong>Fresh Install erases saved settings, including brightness.</strong>
+        If you need your settings, check the firmware already on the watch before you choose an update.
       </div>
       <div class="actions">
         <a class="btn" href="../quick-reference.html">Open Quick Reference Card</a>
@@ -208,129 +220,91 @@
       </div>
     </header>
 
-    <div class="grid">
+    <div class="grid" id="chooser" hidden>
       <section class="card" aria-labelledby="needs-heading">
-        <h2 id="needs-heading">1. Select Features You Need</h2>
+        <h2 id="needs-heading">Which features do you need?</h2>
         <div class="toggle-list">
           <label class="opt" for="need-touch">
             <input id="need-touch" type="checkbox">
             <span>
               <span class="opt-title">Touchscreen dials (<code>LVGL 9.6</code>)</span>
-              <span class="opt-sub">Circular glass buttons and native SDL2 desktop replay (<code>STOPWATCH_MODULE_LVGL</code>).</span>
+              <span class="opt-sub">Tap the dial to start, pause or reset the timer.</span>
             </span>
           </label>
           <label class="opt" for="need-power">
             <input id="need-power" type="checkbox">
             <span>
               <span class="opt-title">Battery &amp; USB power telemetry (<code>M5PM1</code>)</span>
-              <span class="opt-sub">Voltage-estimated battery %, VBUS mV, charge state, and memory (<code>STOPWATCH_MODULE_POWER</code>).</span>
+              <span class="opt-sub">Read estimated battery level, USB voltage, charge state and free memory.</span>
             </span>
           </label>
           <label class="opt" for="need-usb">
             <input id="need-usb" type="checkbox">
             <span>
               <span class="opt-title">Browser USB setup (<code>SW1</code> Web Serial)</span>
-              <span class="opt-sub">Read status and persist display brightness over USB (<code>STOPWATCH_MODULE_SETUP</code>).</span>
+              <span class="opt-sub">Save display brightness in Chrome or Edge. Includes power telemetry.</span>
             </span>
           </label>
           <label class="opt" for="need-ap">
             <input id="need-ap" type="checkbox">
             <span>
               <span class="opt-title">Watch Wi-Fi hotspot (<code>192.168.4.1</code>)</span>
-              <span class="opt-sub">Hold Btn B (~1.6 s) to serve setup over ephemeral WPA2 AP (<code>STOPWATCH_MODULE_SETUP_AP</code>).</span>
+              <span class="opt-sub">Includes USB setup and power telemetry. Hold Button B for 1.6 s to toggle the hotspot.</span>
             </span>
           </label>
         </div>
         <div class="actions">
-          <button id="reset-needs" type="button" class="primary">Reset to Minimal Default</button>
+          <button id="reset-needs" type="button" class="primary">Clear choices</button>
         </div>
-        <noscript>
-          <p class="warn-box">JavaScript is disabled. Use the static profile comparison table below to pick your firmware environment.</p>
-        </noscript>
       </section>
 
       <section class="card" aria-labelledby="result-heading" aria-live="polite">
-        <h2 id="result-heading">2. Recommended Starter Profile</h2>
-        <span id="rec-badge" class="pill">default · m5stack-stopwatch</span>
-        <h3 id="rec-title">Default Starter Firmware</h3>
-        <p id="rec-summary" class="muted">Portable GNU++17 timer with synchronous M5GFX display and USB boot diagnostics.</p>
+        <h2 id="result-heading">Recommended profile</h2>
         <div id="rec-warning" class="warn-box" hidden></div>
-        <dl class="spec">
-          <div><dt>PlatformIO env</dt><dd><code id="rec-env">m5stack-stopwatch</code></dd></div>
-          <div><dt>Controls</dt><dd id="rec-controls">Btn A: Start / Pause · Btn B: Reset (preserves running state)</dd></div>
-          <div><dt>Capabilities</dt><dd id="rec-capabilities">Portable GNU++17 timer core with synchronous 468×468 M5GFX display</dd></div>
-          <div><dt>Setup transport</dt><dd id="rec-transport">USB serial boot diagnostics only (115200 baud)</dd></div>
-          <div><dt>OTA update eligible?</dt><dd id="rec-ota">Installed default firmware has no SW1 hello command — requires Fresh Install (erases NVS) to switch profiles.</dd></div>
-          <div><dt>Offline build command</dt><dd><code id="rec-cmd">python tools/project.py verify</code></dd></div>
-        </dl>
+        <div id="recommendation">
+          <span id="rec-badge" class="pill"></span>
+          <h3 id="rec-title"></h3>
+          <p id="rec-summary" class="muted"></p>
+          <dl class="spec">
+            <div><dt>PlatformIO</dt><dd><code id="rec-env"></code></dd></div>
+            <div><dt>Controls</dt><dd id="rec-controls"></dd></div>
+            <div><dt>Connection</dt><dd id="rec-transport"></dd></div>
+            <div><dt>Build and verify</dt><dd><code id="rec-cmd"></code></dd></div>
+          </dl>
+        </div>
       </section>
     </div>
 
     <section class="card" aria-labelledby="matrix-heading">
-      <h2 id="matrix-heading">Starter Profile Comparison Matrix (Static Offline Reference)</h2>
-      <p class="muted">No prebuilt starter profile combines <code>lvgl</code> touchscreen dials with <code>power</code>, <code>setup</code>, or <code>setup-ap</code>. Combine those modules inside a derived app's <code>platformio.ini</code> when needed.</p>
+      <h2 id="matrix-heading">Compare starter profiles</h2>
+      <p class="muted">Each profile includes the timer and both buttons. No starter profile combines touch with telemetry or setup.</p>
       <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Profile Key</th>
-              <th>PlatformIO Environment</th>
-              <th>Touch Glass</th>
-              <th>Power Telemetry</th>
-              <th>USB Setup (<code>SW1</code>)</th>
-              <th>Watch Hotspot (<code>192.168.4.1</code>)</th>
-              <th>Preserves NVS on CLI OTA Update?</th>
-            </tr>
-          </thead>
+        <table aria-labelledby="matrix-heading">
+          <thead><tr><th scope="col">Profile</th><th scope="col">Extra features</th><th scope="col">Browser setup</th></tr></thead>
           <tbody>
-            <tr>
-              <td><code>default</code></td>
-              <td><code>m5stack-stopwatch</code></td>
-              <td>No</td>
-              <td>No</td>
-              <td>No</td>
-              <td>No</td>
-              <td>No (lacks <code>SW1 hello</code>; use Fresh Install)</td>
-            </tr>
-            <tr>
-              <td><code>lvgl</code></td>
-              <td><code>m5stack-stopwatch-lvgl</code></td>
-              <td>Yes</td>
-              <td>No</td>
-              <td>No</td>
-              <td>No</td>
-              <td>No (lacks <code>SW1 hello</code>; use Fresh Install)</td>
-            </tr>
-            <tr>
-              <td><code>power</code></td>
-              <td><code>m5stack-stopwatch-power</code></td>
-              <td>No</td>
-              <td>Yes</td>
-              <td>No</td>
-              <td>No</td>
-              <td>No (lacks <code>SW1 hello</code>; use Fresh Install)</td>
-            </tr>
-            <tr>
-              <td><code>setup</code></td>
-              <td><code>m5stack-stopwatch-setup</code></td>
-              <td>No</td>
-              <td>Yes</td>
-              <td>Yes</td>
-              <td>No</td>
-              <td>Yes (when installed firmware answers <code>SW1 hello</code> + valid metadata/OTA slot)</td>
-            </tr>
-            <tr>
-              <td><code>setup-ap</code></td>
-              <td><code>m5stack-stopwatch-setup-ap</code></td>
-              <td>No</td>
-              <td>Yes</td>
-              <td>Yes</td>
-              <td>Yes (Btn B ~1.6 s)</td>
-              <td>Yes (when installed firmware answers <code>SW1 hello</code> + valid metadata/OTA slot)</td>
-            </tr>
+            <tr><th scope="row"><code>default</code></th><td>None</td><td>None</td></tr>
+            <tr><th scope="row"><code>lvgl</code></th><td>Touch controls</td><td>None</td></tr>
+            <tr><th scope="row"><code>power</code></th><td>Power telemetry</td><td>None</td></tr>
+            <tr><th scope="row"><code>setup</code></th><td>Power telemetry and saved brightness</td><td>USB only</td></tr>
+            <tr><th scope="row"><code>setup-ap</code></th><td>All setup features and a five-minute hotspot</td><td>USB or watch hotspot</td></tr>
           </tbody>
         </table>
       </div>
+      <p>Use <code>m5stack-stopwatch</code> for the default build. For other builds, append a hyphen and the profile name.</p>
+    </section>
+
+    <section class="card" aria-labelledby="update-heading">
+      <h2 id="update-heading">Can I keep my settings?</h2>
+      <p>The recommended profile describes the requested image. It cannot identify the installed firmware.</p>
+      <ol>
+        <li>Check the installed firmware. Only the <code>setup</code> and <code>setup-ap</code> starter builds answer <code>SW1 hello</code>.</li>
+        <li>Find the requested <code>*-firmware.bin</code> and its matching <code>release-metadata.json</code>.</li>
+        <li>Use the dry run below to check compatibility. It contacts the watch without writing flash.</li>
+      </ol>
+      <p>Replace PORT, IMAGE, METADATA and ENV with your USB port, file paths and requested PlatformIO environment.</p>
+      <p><code>python tools/flash_update.py --dry-run --port PORT --package IMAGE --metadata METADATA --profile ENV</code></p>
+      <p><strong>If the watch does not reply or any check fails, stop.</strong> The updater must verify the active OTA slot.
+      Do not use Fresh Install to bypass a failed check.</p>
     </section>
   </main>
 
@@ -349,7 +323,6 @@
       "controls": "Btn A: Start / Pause · Btn B: Reset (preserves running state)",
       "capabilities": "Portable GNU++17 timer core with synchronous 468×468 M5GFX display",
       "transport": "USB serial boot diagnostics only (115200 baud)",
-      "ota_note": "Installed default firmware has no SW1 hello command — requires Fresh Install (erases NVS) to switch profiles.",
       "verify_cmd": "python tools/project.py verify"
     },
     {
@@ -364,7 +337,6 @@
       "controls": "Btn A / Touch A: Start / Pause · Btn B / Touch B: Reset",
       "capabilities": "LVGL 9.6 circular touch dial with OPI PSRAM partial render buffer",
       "transport": "USB serial boot diagnostics only (115200 baud)",
-      "ota_note": "Installed lvgl firmware has no SW1 hello command — requires Fresh Install (erases NVS) to switch profiles.",
       "verify_cmd": "python tools/project.py verify --module lvgl"
     },
     {
@@ -379,7 +351,6 @@
       "controls": "Btn A: Start / Pause · Btn B: Reset",
       "capabilities": "Default timer + periodic M5PM1 estimated battery %, VBUS, charge & memory logs",
       "transport": "USB serial [power] telemetry stream (115200 baud)",
-      "ota_note": "Installed power firmware has no SW1 hello command — requires Fresh Install (erases NVS) to switch profiles.",
       "verify_cmd": "python tools/project.py verify --module power"
     },
     {
@@ -394,7 +365,6 @@
       "controls": "Btn A: Start / Pause · Btn B: Reset",
       "capabilities": "Power telemetry + persisted NVS brightness (16–255) & SW1 JSON commands",
       "transport": "USB Web Serial setup companion (Chrome/Edge HTTPS)",
-      "ota_note": "Supports SW1 hello: CLI flash_update.py can preserve NVS if metadata, *-firmware.bin, and OTA slot checks pass.",
       "verify_cmd": "python tools/project.py verify --module setup"
     },
     {
@@ -409,7 +379,6 @@
       "controls": "Btn A: Start / Pause · Btn B short: Reset · Btn B ~1.6 s hold: Toggle setup hotspot",
       "capabilities": "USB setup + 5-min ephemeral WPA2 SoftAP captive companion (80-request limit)",
       "transport": "USB Web Serial + Local Watch Hotspot (http://192.168.4.1/)",
-      "ota_note": "Supports SW1 hello: CLI flash_update.py can preserve NVS if metadata, *-firmware.bin, and OTA slot checks pass.",
       "verify_cmd": "python tools/project.py verify --module setup-ap"
     }
   ]
@@ -419,59 +388,39 @@
   <script>
     (() => {
       const catalog = JSON.parse(document.getElementById("profile-catalog-data").textContent).profiles;
-      const byKey = Object.fromEntries(catalog.map((p) => [p.key, p]));
       const touchEl = document.getElementById("need-touch");
       const powerEl = document.getElementById("need-power");
       const usbEl = document.getElementById("need-usb");
       const apEl = document.getElementById("need-ap");
       const resetBtn = document.getElementById("reset-needs");
-      const warnEl = document.getElementById("rec-warning");
 
-      const update = () => {
-        const touch = touchEl.checked;
-        const power = powerEl.checked;
-        const usb = usbEl.checked;
-        const ap = apEl.checked;
-
-        let key = "default";
-        let warning = "";
-        if (touch && (power || usb || ap)) {
-          key = "lvgl";
-          warning = "Unsupported prebuilt combination: the 5 starter profiles separate LVGL touch (lvgl) from Power/Setup (power/setup/setup-ap). Build a custom environment in platformio.ini for combined touch + setup in your derived app.";
-        } else if (ap) {
-          key = "setup-ap";
-          if (!power || !usb) {
-            warning = "Note: setup-ap inherits both Power telemetry and USB setup automatically.";
-          }
-        } else if (usb) {
-          key = "setup";
-          if (!power) {
-            warning = "Note: setup inherits Power telemetry automatically.";
-          }
-        } else if (power) {
-          key = "power";
-        } else if (touch) {
-          key = "lvgl";
+      function update() {
+        const requested = {
+          touch: touchEl.checked,
+          power: powerEl.checked,
+          usb_setup: usbEl.checked,
+          hotspot: apEl.checked,
+        };
+        // The catalog lists the simplest profile first.
+        const match = catalog.find(profile =>
+          Object.entries(requested).every(([feature, needed]) => !needed || profile[feature])
+        );
+        const warning = document.getElementById("rec-warning");
+        document.getElementById("recommendation").hidden = !match;
+        warning.hidden = Boolean(match);
+        if (!match) {
+          warning.textContent = "No starter profile includes all these features. Clear touch or select touch alone. For both, build a custom profile.";
+          return;
         }
-
-        const p = byKey[key];
-        document.getElementById("rec-badge").textContent = `${p.key} · ${p.env}`;
-        document.getElementById("rec-title").textContent = p.title;
-        document.getElementById("rec-summary").textContent = p.capabilities;
-        document.getElementById("rec-env").textContent = p.env;
-        document.getElementById("rec-controls").textContent = p.controls;
-        document.getElementById("rec-capabilities").textContent = p.capabilities;
-        document.getElementById("rec-transport").textContent = p.transport;
-        document.getElementById("rec-ota").textContent = p.ota_note;
-        document.getElementById("rec-cmd").textContent = p.verify_cmd;
-        if (warning) {
-          warnEl.textContent = warning;
-          warnEl.hidden = false;
-        } else {
-          warnEl.textContent = "";
-          warnEl.hidden = true;
-        }
-      };
+        warning.textContent = "";
+        document.getElementById("rec-badge").textContent = match.key;
+        document.getElementById("rec-title").textContent = match.title;
+        document.getElementById("rec-summary").textContent = match.capabilities;
+        document.getElementById("rec-env").textContent = match.env;
+        document.getElementById("rec-controls").textContent = match.controls;
+        document.getElementById("rec-transport").textContent = match.transport;
+        document.getElementById("rec-cmd").textContent = match.verify_cmd;
+      }
 
       [touchEl, powerEl, usbEl, apEl].forEach((el) => el.addEventListener("change", update));
       resetBtn.addEventListener("click", () => {
@@ -482,6 +431,7 @@
         update();
       });
       update();
+      document.getElementById("chooser").hidden = false;
     })();
   </script>
 </body>

@@ -7,6 +7,7 @@ const { chromium } = require("playwright-core");
 
 const localPage = path.resolve(__dirname, "../../companion/index.html");
 const localUrl = pathToFileURL(localPage).href;
+const selectorFile = path.resolve(__dirname, "../../04. Documentation/firmware-selector.html");
 const hotspotUrl = "http://192.168.4.1/";
 const hello = { protocol: 1, minBrightness: 16, maxBrightness: 255, brightness: 128, settingsWritable: true };
 const diagnostics = { batteryPercent: 67, batteryMv: 3970, vbusMv: 0, charging: null, freeDramBytes: 41000, freePsramBytes: 200000 };
@@ -41,6 +42,46 @@ async function runPage(task, settings = {}) {
     await page.close();
   }
 }
+
+test("TPL-013: offline selector only recommends profiles matching every feature",
+     { skip: !existsSync(selectorFile) }, async () => {
+  const url = pathToFileURL(selectorFile).href;
+  await runPage(async page => {
+    const requests = [];
+    await page.route(/^https?:/, route => {
+      requests.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto(url);
+    const features = ["touch", "power", "usb", "ap"];
+    for (let mask = 0; mask < 16; mask++) {
+      for (const [i, id] of features.entries()) {
+        await page.locator("#need-" + id).setChecked(Boolean(mask & (1 << i)));
+      }
+      const conflict = Boolean(mask & 1) && mask > 1;
+      assert.equal(await page.locator("#rec-cmd").isVisible(), !conflict);
+      if (conflict) {
+        assert.equal(await page.locator("#rec-env").isVisible(), false);
+        assert.match(await page.locator("#rec-warning").innerText(), /no starter profile/i);
+      } else {
+        const key = mask & 8 ? "setup-ap" : mask & 4 ? "setup" : mask & 2 ? "power" : mask ? "lvgl" : "default";
+        assert.equal(await page.locator("#rec-env").innerText(),
+                     "m5stack-stopwatch" + (key === "default" ? "" : "-" + key));
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.locator("#reset-needs").press("Enter");
+    assert.equal(await page.locator("#rec-env").innerText(), "m5stack-stopwatch");
+    assert.deepEqual(requests, []);
+  }, { viewport: { width: 360, height: 800 } });
+  await runPage(async page => {
+    await page.goto(url);
+    assert.equal(await page.locator("tbody tr").count(), 5);
+    assert.equal(await page.locator("#rec-cmd").isVisible(), false);
+    assert.equal(await page.locator("#need-touch").isVisible(), false);
+    assert.match(await page.locator("body").innerText(), /SW1 hello/);
+  }, { javaScriptEnabled: false });
+});
 
 async function waitForText(page, id, expected) {
   await page.waitForFunction(({ id, expected }) => document.getElementById(id).textContent === expected,

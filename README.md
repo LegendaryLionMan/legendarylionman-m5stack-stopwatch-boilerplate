@@ -137,7 +137,9 @@ python tools/project.py sync-github --protect-main
 ```
 
 > [!TIP]
-> Not sure which firmware to flash? Open the read-only [Offline Firmware Selector](04.%20Documentation/firmware-selector.html) first (no watch connection or flash write), then use the hosted [Owner Hub (GitHub Pages)](https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/) or [`companion/index.html`](companion/index.html), and read [HARDWARE-PLAYBOOK.md](04.%20Documentation/HARDWARE-PLAYBOOK.md) for verified C152 hardware patterns.
+> Choose features in the read-only [Offline Firmware Selector](04.%20Documentation/firmware-selector.html). Both `setup` and `setup-ap` support USB setup. Only `setup-ap` adds a watch hotspot. No starter build combines touch and setup.
+>
+> **Fresh Install erases saved settings.** To keep brightness, [check update compatibility](04.%20Documentation/USER_MANUAL.md#firmware-choice-fresh-install-vs-data-preserving-update) before using the [Owner Hub](https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/). See the [Setup Companion](companion/index.html) and [hardware playbook](04.%20Documentation/HARDWARE-PLAYBOOK.md).
 
 See [USER_MANUAL.md](04.%20Documentation/USER_MANUAL.md) for the full owner &amp; developer guide, [DEVELOPMENT.md](04.%20Documentation/DEVELOPMENT.md) for C152 bring-up/flashing, and [TESTING.md](03.%20Testing/TESTING.md) for hardware evidence rules.
 

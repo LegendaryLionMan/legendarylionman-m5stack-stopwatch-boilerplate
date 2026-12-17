@@ -90,9 +90,19 @@ python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
 
 ### Firmware Choice, Fresh Install vs. Data-Preserving Update
 
-- Open [firmware-selector.html](firmware-selector.html) offline to compare profiles without touching any watch or opening Web Serial (`setup` provides USB setup only; `setup-ap` adds the Watch Hotspot at `192.168.4.1`).
-- **Fresh Install (`*-merged.bin` or Web Flasher):** Overwrites saved NVS (`0x9000–0xDFFF`, erasing saved brightness).
-- **Update (`tools/flash_update.py`):** Preserves NVS only when installed firmware answers `SW1 hello`, requested image is `*-firmware.bin`, `release-metadata.json` matches, and active OTA `otadata` is valid. Note that `--dry-run` still contacts the watch over USB serial/`esptool read_flash` without writing flash; stop if any check fails.
+Open the [offline selector](firmware-selector.html) to compare starter builds. It cannot identify the firmware on your watch.
+Use `setup` for USB setup or `setup-ap` for USB and the watch hotspot. If you also select touch, no starter build matches.
+
+**Fresh Install erases saved brightness and other NVS settings (`0x9000–0xDFFF`).** This includes the Web Flasher and merged images.
+
+If you need those settings, check update compatibility first.
+
+1. Confirm that the installed firmware supports `SW1 hello`.
+2. Find the requested app image (`*-firmware.bin`) and matching `release-metadata.json`.
+3. Connect the watch by USB. The dry run reads flash and contacts the watch.
+4. Run the dry run shown in the [offline selector](firmware-selector.html#update-heading).
+
+If any check fails, stop. The updater needs a verified active OTA slot in `otadata` before it can preserve NVS.
 
 When moving between lifecycle stages (`00`–`05`), update `project-status.json`:
 

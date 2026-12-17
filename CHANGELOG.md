@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The documentation checker now scans generated projects inside a parent `.tmp` directory. It still ignores each project's own scratch files.
+- The offline selector now withholds the build command when no starter profile matches all choices. The documentation check compares the feature switches with PlatformIO flags.
+- Both Pages entry points keep links inside the project. Custom firmware cards no longer assume starter features. Browser QA uses configured card and companion paths.
+- The hardware guide and checklist distinguish Button B behavior by profile and separate rejected keys from session expiry.
+
+### Upgrade notes for derived projects
+
+- Review the merge for `04. Documentation/firmware-selector.html` if you ship it. Keep your own profile names and links.
+- Confirm `quick_reference` and `companion_index` in `project-status.json`. Set `companion_index` to `null` if you omit the companion.
+- Check both published selector links after staging Pages. Run `python tools/check_documentation.py` and the browser tests. No watch update is required.
+
 ## [v1.7.8] - 2026-12-17
 
 ### Fixed
