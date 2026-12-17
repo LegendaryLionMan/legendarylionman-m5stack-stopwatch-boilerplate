@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.6] - 2026-12-17
+
 ### Added
 - **Documentation & Visual Standards Pilot (`TPL-012`, `TPL-013`, `TPL-014`)**: Added `04. Documentation/WRITING-GUIDE.md`, `04. Documentation/VISUAL-GUIDE.md`, `04. Documentation/GLOSSARY.md`, Mermaid flows with written equivalents across all core guides, and the read-only offline firmware chooser `04. Documentation/firmware-selector.html` (staged to GitHub Pages via `build_pages_hub.py` and `.github/workflows/pages.yml`).
 - **Deterministic + Advisory Documentation Checker (`tools/check_documentation.py`, `03. Testing/host/test_documentation.py`)**: Enforces broken local link/anchor checks, missing `<img>` `alt`/SVG/Mermaid text equivalents, and `platformio.ini` profile flag alignment (`verify.yml` & `test_hygiene.py`), while keeping readability and terminology checks (`--advisory`) non-blocking.
@@ -15,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Upgrade notes for derived projects
 - Automatic via `python tools/project.py upgrade --apply`: installs `04. Documentation/{WRITING-GUIDE,VISUAL-GUIDE,GLOSSARY}.md` and `tools/check_documentation.py` (`managed`), merges `04. Documentation/firmware-selector.html`, `quick-reference.html`, `05. Go-Live/RELEASE.md`, and `.github/workflows/verify.yml` (`merge`), and preserves app-specific glossary additions in optional `project_owned` `04. Documentation/GLOSSARY-LOCAL.md`.
+
+### Pull requests
+- feat(docs): pilot clear instructions, Mermaid visuals, offline firmware selector, and check_documentation.py (TPL-012..TPL-014) (#56)
 
 ## [v1.7.5] - 2026-12-17
 
