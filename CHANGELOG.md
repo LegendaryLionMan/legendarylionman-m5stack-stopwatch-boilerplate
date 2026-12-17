@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.7] - 2026-12-17
+
 ### Fixed
 - **Derived Upgrade Compatibility for Single-Firmware & Companionless Apps (`tools/project.py`, `tools/check_documentation.py`, `tools/boilerplate_upgrade.py`, `03. Testing/host/test_documentation.py`)**:
   - Moved `04. Documentation/firmware-selector.html` to `TEMPLATE_ONLY_FILES` in `tools/project.py` so derived apps using custom `verification` without the 5-profile selector pass `project.py check`.
@@ -14,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Upgrade notes for derived projects
 - Automatic via `python tools/project.py upgrade --apply`: updates `tools/project.py`, `tools/check_documentation.py`, `tools/boilerplate_upgrade.py`, and host tests cleanly so derived apps without `companion/index.html` or `firmware-selector.html` pass upgrades and `project.py check`.
+
+### Pull requests
+- fix(upgrade): support single-firmware and companionless derived repos (#59)
 
 ## [v1.7.6] - 2026-12-17
 
