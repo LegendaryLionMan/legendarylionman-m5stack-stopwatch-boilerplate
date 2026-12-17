@@ -18,11 +18,11 @@
       "tone": "mint"
     },
     {
-      "label": "v1.7.8 · MIT",
+      "label": "v1.7.9 · MIT",
       "tone": "gold"
     }
   ],
-  "version": "1.7.8",
+  "version": "1.7.9",
   "dial": {
     "heading": "STOPWATCH",
     "time": "00:12.4",
