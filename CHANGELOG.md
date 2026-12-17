@@ -5,6 +5,11 @@ All notable changes to **M5Stack StopWatch Boilerplate** are documented in this 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+- Add optional, release-verified sharing drafts for GitHub, M5Burner, M5Ware, Hackaday and LVGL. Keep distribution manual.
+
+### Upgrade notes for derived projects
+
+Adopt the managed publication tool, manual workflow, tests, guide and skills. Keep tools/publication.json project-owned. The default needs no configuration.
 
 ## [v1.7.8] - 2026-12-17
 

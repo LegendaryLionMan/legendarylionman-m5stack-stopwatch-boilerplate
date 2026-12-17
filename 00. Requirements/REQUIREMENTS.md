@@ -1,5 +1,10 @@
 # Requirements
 
+## PUB-001 · Optional sharing
+
+After the first public stable release, the owner may prepare one release for five destinations.
+Reject unpublished tags, private repositories, mismatched revisions and invalid firmware. Never cross-post automatically.
+
 ## Product brief
 
 This template provides a starting point for apps on the M5Stack StopWatch C152. Its first user flow proves that the watch can boot, display an elapsed time, and respond to its two programmable buttons. A new project should replace this brief with its purpose, intended user, device revision, smallest useful feature, and explicit exclusions. Keep the starter checks that still apply.

@@ -39,3 +39,8 @@ For a new app, replace the milestones with small slices that each have an accept
 - Testing to Documentation when results and remaining physical checks are recorded.
 - Documentation to Go-Live when setup, behavior, and known gaps match the build.
 - Go-Live to the next cycle after recording the published revision or the decision to keep the build local.
+
+## PUB-001 · One release at a time
+
+Use explicit manual preparation to keep public submissions independent from routine releases.
+Revisit persistent activation only if the owner requests it. Preserve the separate hardware and publication decisions.
