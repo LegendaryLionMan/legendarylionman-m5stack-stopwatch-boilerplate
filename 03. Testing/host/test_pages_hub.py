@@ -81,14 +81,19 @@ class PagesHubTests(unittest.TestCase):
             fake_root = tmp_path / "app"
             (fake_root / "tools").mkdir(parents=True)
             (fake_root / "companion").mkdir(parents=True)
+            (fake_root / "04. Documentation").mkdir(parents=True)
             (fake_root / "tools" / "branding.json").write_text('{"version":"0.1.0","github":{}}', encoding="utf-8")
             (fake_root / "project-status.json").write_text('{"name":"Local App","kind":"project"}', encoding="utf-8")
             (fake_root / "quick-reference.html").write_text("<html><body><h2>controls</h2><h2>usb</h2></body></html>", encoding="utf-8")
             (fake_root / "companion" / "index.html").write_text("<html><body>Companion</body></html>", encoding="utf-8")
+            (fake_root / "04. Documentation" / "firmware-selector.html").write_text("<html><body>Selector</body></html>", encoding="utf-8")
 
             out = tmp_path / "site"
-            hub.build_pages_hub(fake_root, out)
+            res = hub.build_pages_hub(fake_root, out)
             html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertTrue(res["has_firmware_selector"])
+            self.assertTrue((out / "firmware-selector.html").is_file())
+            self.assertIn('href="firmware-selector.html"', html)
             self.assertIn("Open USB Setup Companion", html)
             self.assertNotIn("legendarylionman-m5stack-stopwatch-boilerplate", html)
 
@@ -106,12 +111,14 @@ class PagesHubTests(unittest.TestCase):
             ):
                 (fw5 / f"{env}-v1.7.4-merged.bin").write_bytes(env.encode("utf-8"))
             out5 = tmp_path / "site5"
+            has_selector = (ROOT / "04. Documentation" / "firmware-selector.html").is_file()
             res5 = hub.build_pages_hub(ROOT, out5, firmware_dir=fw5)
-            self.assertTrue(res5["has_firmware_selector"])
-            self.assertTrue((out5 / "firmware-selector.html").is_file())
+            self.assertEqual(res5["has_firmware_selector"], has_selector)
             html5 = (out5 / "index.html").read_text(encoding="utf-8")
+            if has_selector:
+                self.assertTrue((out5 / "firmware-selector.html").is_file())
+                self.assertIn('href="firmware-selector.html"', html5)
             self.assertIn("esp-web-tools@10.5.2/dist/web/install-button.js", html5)
-            self.assertIn('href="firmware-selector.html"', html5)
             self.assertIn("Fresh Install Warning", html5)
             self.assertIn("SW1 hello", html5)
             for label in ("LVGL 9.6", "M5PM1", "USB Web Serial", "192.168.4.1", "Fresh Install", "MIT License"):

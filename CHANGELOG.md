@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Derived Repo Compatibility in Host Tests (`03. Testing/host/test_png_inspect.py`, `03. Testing/host/test_pages_hub.py`)**: Guarded starter-only dial screenshot (`01_watch_idle.png..03_watch_paused.png`) and root `firmware-selector.html` checks on derived projects with custom galleries (`dials-only`) or omitted selector files, while keeping full round-RGBA and selector-staging test coverage via self-contained fixtures.
+
+### Upgrade notes for derived projects
+- Automatic via `python tools/project.py upgrade --apply`: updates `03. Testing/host/test_png_inspect.py` and `03. Testing/host/test_pages_hub.py` cleanly.
+
 ## [v1.7.7] - 2026-12-17
 
 ### Fixed

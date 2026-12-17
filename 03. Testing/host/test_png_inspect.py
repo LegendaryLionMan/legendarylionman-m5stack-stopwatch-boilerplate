@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import struct
 import sys
 import tempfile
@@ -90,6 +91,17 @@ class PngInspectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not a PNG"):
             png_inspect.parse_png_bytes(b"not-a-png")
 
-        # Valid repo dial captures decode cleanly through the new helper
+        # Verify a valid round 4x4 RGBA image plus any starter dial captures present in the checkout
+        with tempfile.TemporaryDirectory() as tmp:
+            round_p = Path(tmp) / "valid_round.png"
+            round_pixels = bytearray([0, 0, 0, 255] * 16)
+            for idx in (0, 3, 12, 15):
+                round_pixels[idx * 4:idx * 4 + 4] = b"\x00\x00\x00\x00"
+            round_p.write_bytes(_encode_filtered_rgba_png(4, 4, bytes(round_pixels), [0, 1]))
+            png_inspect.verify_round_rgba_png(round_p, size=4)
+
+        status = json.loads((ROOT / "project-status.json").read_text(encoding="utf-8"))
         for name in ("01_watch_idle.png", "02_watch_running.png", "03_watch_paused.png"):
-            png_inspect.verify_round_rgba_png(ROOT / "qa_screenshots" / name, size=468)
+            shot = ROOT / "qa_screenshots" / name
+            if status.get("kind") == "template" or shot.is_file():
+                png_inspect.verify_round_rgba_png(shot, size=468)
