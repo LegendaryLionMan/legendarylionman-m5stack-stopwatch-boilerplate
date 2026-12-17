@@ -48,5 +48,6 @@
       "ai-agents"
     ],
     "homepage": "https://legendarylionman.github.io/legendarylionman-m5stack-stopwatch-boilerplate/"
-  }
+  },
+  "dial_image": "qa_screenshots/02_watch_running.png"
 }
