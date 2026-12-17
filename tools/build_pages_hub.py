@@ -15,6 +15,34 @@ import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
 SENTINEL_FILE = ".stopwatch-pages-hub.json"
+ESP_WEB_TOOLS_VERSION = "10.5.2"
+PROFILE_CATALOG: dict[str, dict[str, str]] = {
+    "default": {
+        "controls": "Btn A: Start / Pause · Btn B: Reset (preserves running state)",
+        "capabilities": "Portable GNU++17 timer core with synchronous 468×468 M5GFX display",
+        "transport": "USB serial boot diagnostics only (115200 baud)",
+    },
+    "lvgl": {
+        "controls": "Btn A / Touch A: Start / Pause · Btn B / Touch B: Reset",
+        "capabilities": "LVGL 9.6 circular touch dial with OPI PSRAM partial render buffer",
+        "transport": "USB serial boot diagnostics only (115200 baud)",
+    },
+    "power": {
+        "controls": "Btn A: Start / Pause · Btn B: Reset",
+        "capabilities": "Default timer + periodic M5PM1 estimated battery %, VBUS, charge & memory logs",
+        "transport": "USB serial [power] telemetry stream (115200 baud)",
+    },
+    "setup": {
+        "controls": "Btn A: Start / Pause · Btn B: Reset",
+        "capabilities": "Power telemetry + persisted NVS brightness (16–255) & SW1 JSON commands",
+        "transport": "USB Web Serial setup companion (Chrome/Edge HTTPS)",
+    },
+    "setup-ap": {
+        "controls": "Btn A: Start / Pause · Btn B short: Reset · Btn B ~1.6 s hold: Toggle setup hotspot",
+        "capabilities": "USB setup + 5-min ephemeral WPA2 SoftAP captive companion (80-request limit)",
+        "transport": "USB Web Serial + Local Watch Hotspot (http://192.168.4.1/)",
+    },
+}
 _PROTECTED_ROOT_DIRS = {
     "00. Requirements",
     "01. Planning",
@@ -74,6 +102,31 @@ def _parse_firmware_entry(bin_path: Path, default_version: str) -> dict[str, str
         "version": version,
         "slug": slug,
         "manifest": f"manifest-{slug}.json",
+    }
+
+
+def _describe_profile(profile: str, *, checksum: str, license_name: str) -> dict[str, str]:
+    lower = profile.lower()
+    if lower.endswith("-setup-ap"):
+        key = "setup-ap"
+    elif lower.endswith("-setup"):
+        key = "setup"
+    elif lower.endswith("-power"):
+        key = "power"
+    elif lower.endswith("-lvgl"):
+        key = "lvgl"
+    else:
+        key = "default"
+    spec = PROFILE_CATALOG[key]
+    return {
+        "profile": profile,
+        "controls": spec["controls"],
+        "capabilities": spec["capabilities"],
+        "transport": spec["transport"],
+        "data_impact": "Fresh Install (0x0000 merged .bin): overwrites NVS (0x9000–0xDFFF). Use tools/flash_update.py to keep settings.",
+        "recovery": "Hold Power ~2 s until green LED lights to enter ESP32-S3 download mode.",
+        "checksum": checksum,
+        "license": license_name,
     }
 
 
@@ -194,25 +247,34 @@ def build_pages_hub(
         _copy_if_present(root / "04. Documentation" / "DEVELOPMENT.md", stage_dir / "04. Documentation" / "DEVELOPMENT.md")
 
         manifests: list[dict[str, str]] = []
+        firmware_cards: list[dict[str, str]] = []
+        license_name = "MIT License"
+        if (root / "LICENSE").is_file():
+            lic_first = (root / "LICENSE").read_text(encoding="utf-8", errors="ignore").splitlines()
+            if lic_first and lic_first[0].strip():
+                license_name = lic_first[0].strip()
+
         if fw_dir is not None:
             if not fw_dir.is_dir():
                 raise ValueError(f"Firmware directory does not exist: {fw_dir}")
             bins = sorted(p for p in fw_dir.glob("*-merged.bin") if p.is_file())
             checksums = _load_checksums(fw_dir, require_checksums=require_checksums and bool(bins))
+            meta_json = _read_json(fw_dir / "release-metadata.json")
+            meta_profiles = meta_json.get("profiles") if isinstance(meta_json.get("profiles"), dict) else {}
             seen_slugs: set[str] = set()
             seen_versions: set[str] = set()
             if bins:
                 fw_out = stage_dir / "firmware"
                 fw_out.mkdir(parents=True, exist_ok=True)
             for bin_path in bins:
+                actual_sha = _sha256_file(bin_path)
                 if checksums:
                     expected = checksums.get(bin_path.name)
                     if not expected:
                         raise ValueError(f"Missing SHA256SUMS.txt entry for {bin_path.name}")
-                    actual = _sha256_file(bin_path)
-                    if actual != expected:
+                    if actual_sha != expected:
                         raise ValueError(
-                            f"SHA-256 verification failed for {bin_path.name}: expected {expected}, got {actual}"
+                            f"SHA-256 verification failed for {bin_path.name}: expected {expected}, got {actual_sha}"
                         )
                 info = _parse_firmware_entry(bin_path, default_version)
                 if info["slug"] in seen_slugs:
@@ -238,6 +300,12 @@ def build_pages_hub(
                 }
                 (stage_dir / info["manifest"]).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
                 manifests.append(info)
+                prof_meta = meta_profiles.get(info["profile"]) if isinstance(meta_profiles, dict) else None
+                card = _describe_profile(info["profile"], checksum=actual_sha, license_name=license_name)
+                card["version"] = info["version"]
+                if isinstance(prof_meta, dict) and prof_meta.get("app_flash_mode"):
+                    card["capabilities"] += f" ({prof_meta['app_flash_mode'].upper()} app)"
+                firmware_cards.append(card)
 
             if manifests:
                 preferred = next(
@@ -279,6 +347,21 @@ def build_pages_hub(
         )
 
         if manifests:
+            cards_html = "\n".join(
+                f"""          <article class="fw-card" data-profile="{html.escape(c['profile'])}">
+            <h3>{html.escape(c['profile'])} <span>({html.escape(c['version'])})</span></h3>
+            <dl>
+              <div><dt>Controls</dt><dd>{html.escape(c['controls'])}</dd></div>
+              <div><dt>Capabilities</dt><dd>{html.escape(c['capabilities'])}</dd></div>
+              <div><dt>Setup transport</dt><dd>{html.escape(c['transport'])}</dd></div>
+              <div><dt>Data impact</dt><dd>{html.escape(c['data_impact'])}</dd></div>
+              <div><dt>Recovery</dt><dd>{html.escape(c['recovery'])}</dd></div>
+              <div><dt>SHA-256</dt><dd><code>{html.escape(c['checksum'][:16])}…</code></dd></div>
+              <div><dt>License</dt><dd>{html.escape(c['license'])}</dd></div>
+            </dl>
+          </article>"""
+                for c in firmware_cards
+            )
             options_html = "\n".join(
                 f'<option value="{html.escape(item["manifest"])}">'
                 f'{html.escape(item["profile"])} ({html.escape(item["version"])})</option>'
@@ -315,8 +398,11 @@ def build_pages_hub(
           <span id="flash-locked-note" class="notice">Check the fresh-install confirmation above to unlock browser flashing.</span>
           {releases_link_html}
         </div>
+        <div class="fw-grid" aria-label="Verified firmware profiles">
+{cards_html}
+        </div>
       </section>
-      <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+      <script type="module" src="https://unpkg.com/esp-web-tools@{ESP_WEB_TOOLS_VERSION}/dist/web/install-button.js?module"></script>
       <script>
         (() => {{
           const sel = document.getElementById("firmware-profile");
@@ -464,6 +550,19 @@ def build_pages_hub(
     }}
     .notice {{ font-size: .88rem; color: #fbbf24; }}
     .notice a {{ color: #7dd3fc; display: inline-flex; align-items: center; min-height: 44px; }}
+    .fw-grid {{ display: grid; grid-template-columns: 1fr; gap: .85rem; margin-top: 1.1rem; }}
+    .fw-card {{
+      background: #091022;
+      border: 1px solid #24324d;
+      border-radius: 12px;
+      padding: .9rem 1rem;
+    }}
+    .fw-card h3 {{ margin: 0 0 .5rem; font-size: .98rem; color: #f2be47; }}
+    .fw-card h3 span {{ color: #94a3b8; font-weight: 500; }}
+    .fw-card dl {{ margin: 0; display: grid; gap: .35rem; font-size: .84rem; }}
+    .fw-card dl > div {{ display: grid; grid-template-columns: minmax(115px, auto) 1fr; gap: .6rem; }}
+    .fw-card dt {{ color: #94a3b8; font-weight: 600; }}
+    .fw-card dd {{ margin: 0; color: #e2e8f0; }}
     [hidden] {{ display: none !important; }}
     @media (prefers-reduced-motion: reduce) {{
       *, *::before, *::after {{ transition: none !important; animation: none !important; }}

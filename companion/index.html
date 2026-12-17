@@ -105,14 +105,18 @@
     <div class="columns">
       <section class="card" aria-labelledby="diagnostics-title">
         <h2 id="diagnostics-title">Device diagnostics</h2>
-        <p>Unavailable readings appear as a dash.</p>
+        <p>Battery % is voltage-estimated from M5PM1 (no coulomb counter). Unavailable readings appear as a dash.</p>
         <dl>
-          <div class="readout"><dt>Battery level</dt><dd id="battery-percent">—</dd></div>
+          <div class="readout"><dt>Battery level (est.)</dt><dd id="battery-percent">—</dd></div>
           <div class="readout"><dt>Battery voltage</dt><dd id="battery-mv">—</dd></div>
           <div class="readout"><dt>USB voltage</dt><dd id="vbus-mv">—</dd></div>
           <div class="readout"><dt>Charging</dt><dd id="charging">—</dd></div>
           <div class="readout"><dt>Free internal memory</dt><dd id="dram">—</dd></div>
           <div class="readout"><dt>Free PSRAM</dt><dd id="psram">—</dd></div>
+          <div class="readout"><dt>Total PSRAM</dt><dd id="psram-total">—</dd></div>
+          <div class="readout"><dt>Panel geometry</dt><dd id="panel-size">—</dd></div>
+          <div class="readout"><dt>Board / profile</dt><dd id="board-profile">—</dd></div>
+          <div class="readout"><dt>Touch / display path</dt><dd id="touch-path">—</dd></div>
         </dl>
       </section>
       <section class="card" aria-labelledby="display-title">
@@ -152,6 +156,7 @@
       ["vbus-mv", ["vbusMv", " mV"]],
       ["dram", ["freeDramBytes", " B"]],
       ["psram", ["freePsramBytes", " B"]],
+      ["psram-total", ["psramBytes", " B"]],
     ]);
 
     let nextId = 1;
@@ -190,6 +195,22 @@
         $(id).textContent = Number.isInteger(value) && value >= 0 ? value.toLocaleString() + unit : UNAVAILABLE;
       }
       $("charging").textContent = data.charging === true ? "Yes" : data.charging === false ? "No" : UNAVAILABLE;
+      $("panel-size").textContent =
+        Number.isInteger(data.panelWidth) && Number.isInteger(data.panelHeight)
+          ? `${data.panelWidth} × ${data.panelHeight}`
+          : UNAVAILABLE;
+      const rev = typeof data.boardRev === "string" && data.boardRev.trim() ? data.boardRev.trim() : "";
+      const prof = typeof data.profile === "string" && data.profile.trim() ? data.profile.trim() : "";
+      $("board-profile").textContent = rev && prof ? `${rev} (${prof})` : (rev || prof || UNAVAILABLE);
+      const touchKnown = typeof data.touchCapable === "boolean";
+      const fallbackKnown = typeof data.displayFallback === "boolean";
+      if (touchKnown || fallbackKnown) {
+        const touchLabel = touchKnown ? (data.touchCapable ? "Touch on" : "Touch off") : UNAVAILABLE;
+        const pathLabel = fallbackKnown ? (data.displayFallback ? "M5GFX fallback" : "Primary driver") : UNAVAILABLE;
+        $("touch-path").textContent = `${touchLabel} · ${pathLabel}`;
+      } else {
+        $("touch-path").textContent = UNAVAILABLE;
+      }
     }
 
     function resetSession() {

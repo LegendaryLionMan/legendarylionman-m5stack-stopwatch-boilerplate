@@ -27,6 +27,8 @@ Track defects, investigations, and debug-session handoffs in [BUG_REPORT.md](BUG
 | MOD-002 | Power profile | Observe USB attached, detached, and reattached. Compare estimated battery %, battery mV, USB VBUS mV, and charge state and read failures. Check sample cadence and that the timer stays responsive. |
 | MOD-003 | USB setup | Verify request correlation and error handling in the browser harness. On the generated watch, read status, set brightness (saved before first frame on boot), restart, read again, and verify recovery after disconnect. |
 | MOD-003 | Watch hotspot | Confirm the embedded HTML matches the desktop source. On the generated watch, check a short B reset, a near-threshold hold and a longer hold without a reset. Open `http://192.168.4.1/` from a separate client. Check the session key, rejection after a session change, reconnect, request timeout, busy vs expired 503, stop and expiry. |
+| HW-C152 | Physical C152 acceptance | Record `boardRev` (`C152`), `468×468` panel, `8 MB` PSRAM, single-touch glass (`CST820B`), button A/B, and USB/battery telemetry separately for `C152`. |
+| HW-C152V11 | Physical C152-V11 acceptance | Verify touch initialization, panel dimensions, PSRAM, `A`/`B` controls, and power/setup round-trips separately on `C152-V11` hardware revision when available. |
 
 When adding hardware features, add acceptance cases that exercise their actual peripherals and conditions. Examples include unplugged sleep and wake, a real phone for BLE, Wi-Fi reconnect, recording on the device, and installing over earlier saves.
 

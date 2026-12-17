@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Richer Pages Firmware Cards & Pinned `esp-web-tools@10.5.2` (`E01`, `tools/build_pages_hub.py`, closes #48)**: Generated per-profile owner firmware cards showing controls, capabilities, setup transport, Fresh Install vs CLI update data impact, download-mode recovery steps, SHA-256 digests, and MIT license notices, while pinning the Web Serial installer to `esp-web-tools@10.5.2`.
+- **Runtime Hardware Telemetry & Board Acceptance Tracking (`E02`, `setup.cpp`, `companion/index.html`, `03. Testing/TESTING.md`, closes #49)**: Exposed `panelWidth`, `panelHeight`, `psramBytes`, `displayFallback`, `touchCapable`, `profile`, and `boardRev` in `SW1` `diagnostics.get`, rendered them in `companion/index.html`, and added separate `C152` and `C152-V11` acceptance rows.
+- **Extended Deterministic LVGL Trace Replay (`E04`, `display_native.cpp`, `tools/lvgl_replay.py`, closes #50)**: Added `--scenario extended` and versioned `--trace` (`SWTRACE 1` compiled from JSON) covering pointer drag-off, re-press, simultaneous keys, 30 s elapsed run, `uint32_t` tick rollover, and deterministic double-replay verification while keeping all 6 original reference hashes unchanged.
+- **Estimated Battery Percentage Labeling (`E06`, `companion/index.html`, `quick-reference.html`, `04. Documentation/`, closes #51)**: Clearly labeled M5PM1 battery percentage as voltage-estimated across the setup companion, owner card, and hardware docs.
+
+### Upgrade notes for derived projects
+- Automatic via `project.py upgrade --apply`: updates `tools/build_pages_hub.py`, `tools/lvgl_replay.py`, and docs; review 3-way merges on `companion/index.html`, `quick-reference.html`, and `03. Testing/TESTING.md` (`E02`/`E06`).
+
 ## [v1.7.4] - 2026-12-17
 
 ### Fixed

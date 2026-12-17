@@ -59,6 +59,13 @@ SERIAL_MOCK_JS = """(() => {
     charging: true,
     freeDramBytes: 41000,
     freePsramBytes: 8386215,
+    psramBytes: 8388608,
+    panelWidth: 468,
+    panelHeight: 468,
+    displayFallback: false,
+    touchCapable: true,
+    profile: "setup-ap",
+    boardRev: "C152",
   };
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();

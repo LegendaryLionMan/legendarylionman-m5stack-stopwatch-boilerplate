@@ -338,3 +338,35 @@ test("Hotspot distinguishes temporary 429/503 from terminal session end and hits
   await waitForText(page, "battery-percent", "\u2014");
   assert.equal(await page.locator("#refresh").isDisabled(), true);
 }));
+
+test("Displays estimated battery label and optional hardware telemetry with fallback dashes", async () => {
+  await runPage(async page => {
+    await serialPage(page, {
+      diagnostics: {
+        ...diagnostics,
+        panelWidth: 468,
+        panelHeight: 468,
+        psramBytes: 8388608,
+        displayFallback: false,
+        touchCapable: true,
+        profile: "setup-ap",
+        boardRev: "C152",
+      },
+    });
+    await page.locator("#connect").click();
+    await waitForText(page, "status", "Watch connected.");
+    assert.equal(await page.locator("dt").first().textContent(), "Battery level (est.)");
+    assert.equal(await page.locator("#panel-size").textContent(), "468 \u00d7 468");
+    assert.equal(await page.locator("#board-profile").textContent(), "C152 (setup-ap)");
+    assert.equal(await page.locator("#touch-path").textContent(), "Touch on \u00b7 Primary driver");
+  });
+
+  // Backward compatibility when older firmware omits hardware metadata
+  await runPage(async page => {
+    await serialPage(page, { diagnostics });
+    await page.locator("#connect").click();
+    await waitForText(page, "status", "Watch connected.");
+    assert.equal(await page.locator("#panel-size").textContent(), "\u2014");
+    assert.equal(await page.locator("#board-profile").textContent(), "\u2014");
+  });
+});

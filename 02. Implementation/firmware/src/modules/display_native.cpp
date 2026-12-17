@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -36,6 +37,8 @@ public:
     void begin();
     void step(std::uint32_t now);
     void check(bool running, std::uint64_t elapsed_ms) const;
+    void check_counts(std::uint32_t toggles, std::uint32_t resets) const;
+    void write_summary(const std::filesystem::path& path) const;
     void capture(const std::filesystem::path& path);
     bool open() const { return open_; }
 
@@ -61,6 +64,8 @@ private:
     Stopwatch timer_;
     stopwatch_lvgl::TimerView view_;
     std::uint32_t now_ = 0;
+    std::uint32_t toggle_count_ = 0;
+    std::uint32_t reset_count_ = 0;
 };
 
 Preview::~Preview() {
@@ -149,8 +154,14 @@ void Preview::poll_events(std::uint32_t now) {
 }
 
 void Preview::apply(stopwatch_lvgl::Actions actions, std::uint32_t now) {
-    if (actions.toggle) timer_.toggle(now);
-    if (actions.reset) timer_.reset(now);
+    if (actions.toggle) {
+        timer_.toggle(now);
+        ++toggle_count_;
+    }
+    if (actions.reset) {
+        timer_.reset(now);
+        ++reset_count_;
+    }
 }
 
 void Preview::step(std::uint32_t now) {
@@ -181,6 +192,25 @@ void Preview::check(bool running, std::uint64_t elapsed_ms) const {
     }
 }
 
+void Preview::check_counts(std::uint32_t toggles, std::uint32_t resets) const {
+    if (toggle_count_ != toggles || reset_count_ != resets) {
+        throw std::runtime_error("Unexpected action counts: toggles=" + std::to_string(toggle_count_) +
+                                 " (expected " + std::to_string(toggles) + "), resets=" +
+                                 std::to_string(reset_count_) + " (expected " + std::to_string(resets) + ")");
+    }
+}
+
+void Preview::write_summary(const std::filesystem::path& path) const {
+    std::ofstream file(path);
+    file << "version=1\n"
+         << "running=" << (timer_.running() ? 1 : 0) << '\n'
+         << "elapsed_ms=" << timer_.elapsed_ms() << '\n'
+         << "toggles=" << toggle_count_ << '\n'
+         << "resets=" << reset_count_ << '\n';
+    file.close();
+    if (!file) throw std::runtime_error("Could not write " + path.string());
+}
+
 void Preview::capture(const std::filesystem::path& path) {
     lv_refr_now(display_);
     present();
@@ -204,9 +234,69 @@ void pointer_event(Preview& preview, std::uint32_t time, int x, int y, bool down
     preview.step(time);
 }
 
+void move_pointer_event(Preview& preview, std::uint32_t time, int x, int y) {
+    SDL_Event event = {};
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = x;
+    event.motion.y = y;
+    require_sdl(SDL_PushEvent(&event) == 1);
+    preview.step(time);
+}
+
+void key_event(Preview& preview, std::uint32_t time, SDL_Keycode sym) {
+    SDL_Event event = {};
+    event.type = SDL_KEYDOWN;
+    event.key.keysym.sym = sym;
+    require_sdl(SDL_PushEvent(&event) == 1);
+    preview.step(time);
+}
+
 void click(Preview& preview, std::uint32_t time, int x) {
     pointer_event(preview, time, x, kButtonY, true);
     pointer_event(preview, time, x, kButtonY, false);
+}
+
+void replay_trace_file(Preview& preview, const std::filesystem::path& trace_path, const std::filesystem::path& output) {
+    std::ifstream in(trace_path);
+    if (!in) throw std::runtime_error("Could not open trace file: " + trace_path.string());
+    std::string header;
+    while (std::getline(in, header)) {
+        if (!header.empty() && header[0] != '#') break;
+    }
+    if (header != "SWTRACE 1") {
+        throw std::runtime_error("Unsupported SWTRACE header: " + header);
+    }
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream iss(line);
+        std::string op;
+        std::uint64_t t_raw = 0;
+        if (!(iss >> op >> t_raw)) {
+            throw std::runtime_error("Malformed trace line: " + line);
+        }
+        const auto t = static_cast<std::uint32_t>(t_raw);
+        if (op == "DOWN" || op == "UP" || op == "MOVE") {
+            int x = 0;
+            int y = 0;
+            if (!(iss >> x >> y)) throw std::runtime_error("Missing coordinates in trace line: " + line);
+            if (op == "MOVE") move_pointer_event(preview, t, x, y);
+            else pointer_event(preview, t, x, y, op == "DOWN");
+        } else if (op == "KEY_A") {
+            key_event(preview, t, SDLK_a);
+        } else if (op == "KEY_B") {
+            key_event(preview, t, SDLK_b);
+        } else if (op == "STEP") {
+            preview.step(t);
+        } else if (op == "CAPTURE") {
+            std::string name;
+            if (!(iss >> name)) throw std::runtime_error("Missing capture name in trace line: " + line);
+            preview.capture(output / (name + ".rgb565"));
+        } else {
+            throw std::runtime_error("Unknown trace op: " + op);
+        }
+    }
+    preview.write_summary(output / "trace_result.txt");
 }
 
 void replay(Preview& preview, const std::string& scenario, const std::filesystem::path& output) {
@@ -244,6 +334,42 @@ void replay(Preview& preview, const std::string& scenario, const std::filesystem
         preview.step(2300);
         preview.check(false, 0);
         preview.capture(output / "reset-paused.rgb565");
+    } else if (scenario == "extended") {
+        // Drag-off must cancel without toggling.
+        pointer_event(preview, 100, kToggleX, kButtonY, true);
+        move_pointer_event(preview, 200, 16, 16);
+        pointer_event(preview, 250, 16, 16, false);
+        preview.check(false, 0);
+        preview.check_counts(0, 0);
+
+        // Re-press starts running and accumulates long elapsed duration.
+        click(preview, 300, kToggleX);
+        preview.check(true, 0);
+        preview.step(30800);
+        preview.check(true, 30500);
+
+        // Simultaneous physical A+B keys reset while pausing cleanly.
+        SDL_Event ka = {};
+        ka.type = SDL_KEYDOWN;
+        ka.key.keysym.sym = SDLK_a;
+        SDL_Event kb = {};
+        kb.type = SDL_KEYDOWN;
+        kb.key.keysym.sym = SDLK_b;
+        require_sdl(SDL_PushEvent(&ka) == 1);
+        require_sdl(SDL_PushEvent(&kb) == 1);
+        preview.step(31000);
+        preview.check(false, 0);
+        preview.check_counts(2, 1);
+
+        // Restart near uint32_t rollover and advance across 0xFFFFFFFF -> 0x00000080.
+        preview.step(0xFFFFFF80U);
+        click(preview, 0xFFFFFF90U, kToggleX);
+        preview.check(true, 0);
+        preview.step(0x00000080U);
+        preview.check(true, 240);
+        preview.check_counts(3, 1);
+        preview.capture(output / "extended.rgb565");
+        preview.write_summary(output / "trace_result.txt");
     } else {
         throw std::runtime_error("Unknown scenario " + scenario);
     }
@@ -252,16 +378,20 @@ void replay(Preview& preview, const std::string& scenario, const std::filesystem
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    const bool headless = argc == 4 && std::string(argv[1]) == "--scenario";
+    const bool is_scenario = argc == 4 && std::string(argv[1]) == "--scenario";
+    const bool is_trace = argc == 4 && std::string(argv[1]) == "--trace";
+    const bool headless = is_scenario || is_trace;
     if (argc != 1 && !headless) {
-        std::cerr << "Usage: " << argv[0] << " [--scenario toggle|reset OUTPUT_DIRECTORY]\n";
+        std::cerr << "Usage: " << argv[0] << " [--scenario toggle|reset|extended OUTPUT_DIR | --trace FILE OUTPUT_DIR]\n";
         return 1;
     }
     try {
         Preview preview(headless);
         preview.begin();
-        if (headless) {
+        if (is_scenario) {
             replay(preview, argv[2], argv[3]);
+        } else if (is_trace) {
+            replay_trace_file(preview, argv[2], argv[3]);
         } else {
             const auto start = SDL_GetTicks();
             while (preview.open()) {

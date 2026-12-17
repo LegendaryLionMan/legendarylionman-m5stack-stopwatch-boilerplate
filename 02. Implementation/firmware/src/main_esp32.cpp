@@ -136,6 +136,9 @@ void setup() {
 #endif
 #ifdef STOPWATCH_MODULE_LVGL
     lvgl_ready = stopwatch_lvgl::begin();
+#ifdef STOPWATCH_MODULE_SETUP
+    stopwatch_setup::set_display_fallback(!lvgl_ready);
+#endif
     if (lvgl_ready) {
         Serial.println("StopWatch startup: first timer frame submitted via LVGL");
     } else {
