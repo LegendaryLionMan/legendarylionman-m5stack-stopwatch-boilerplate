@@ -7,11 +7,6 @@ name: Security Scan
 on:
   workflow_call:
     inputs:
-      ref:
-        description: "Exact commit SHA or ref to check out (defaults to caller ref)"
-        type: string
-        required: false
-        default: ""
       version:
         description: "Release version tag (e.g. v1.7.3) for SBOM attribution"
         type: string
@@ -67,7 +62,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || '' }}
           fetch-depth: 0
       - name: Record verified commit SHA
         id: pin

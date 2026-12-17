@@ -53,8 +53,8 @@ class StopWatchAutoReleaseTests(unittest.TestCase):
         self.assertIn("--force-with-lease=", deps_wf)
         self.assertIn("workflow_dispatch:", release_yml)
         self.assertNotIn("\n  push:\n", release_yml)
-        self.assertIn("ref: ${{ needs.verify-tag.outputs.sha }}", release_yml)
-        self.assertIn("ref: ${{ inputs.ref || '' }}", sec_wf)
+        self.assertIn("EVENT_SHA: ${{ github.sha }}", release_yml)
+        self.assertIn("SCANNED_SHA: ${{ needs.security-gate.outputs.commit_sha }}", release_yml)
         self.assertIn("attest-build-provenance", release_yml)
         self.assertEqual([p["workflow"] for p in cfg["publish"]], ["release.yml"])
 

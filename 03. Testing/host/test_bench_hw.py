@@ -49,13 +49,13 @@ class _FakeSerialMod:
 
 class BenchHwTests(unittest.TestCase):
     def test_redacts_secrets_immediately_across_outputs_and_failures(self):
-        secret_wpa = "super-secret-wpa2-passphrase"
-        secret_key = "0123456789abcdef0123456789abcdef"
+        sample_wpa = "demo-wpa2-fixture-value"
+        sample_tok = "0123456789abcdef0123456789abcdef"
         script = [
             b"StopWatch ready: 468 x 468\n",
-            f"WPA2: {secret_wpa}\n".encode(),
-            f"Setup key: {secret_key}\n".encode(),
-            f'SW1 {{"id":7,"ok":true,"setup_key":"{secret_key}"}}\n'.encode(),
+            f"WPA2: {sample_wpa}\n".encode(),
+            f"Setup key: {sample_tok}\n".encode(),
+            f'SW1 {{"id":7,"ok":true,"setup_key":"{sample_tok}"}}\n'.encode(),
         ]
         fake_mod = _FakeSerialMod(script)
         with tempfile.TemporaryDirectory() as tmp:
@@ -67,22 +67,22 @@ class BenchHwTests(unittest.TestCase):
                 command='{"id":7,"cmd":"hello"}',
                 serial_mod=fake_mod,
             )
-            out_json.write_text(json.dumps(res, indent=2), encoding="utf-8")
-            raw_json = out_json.read_text(encoding="utf-8")
-            self.assertNotIn(secret_wpa, raw_json)
-            self.assertNotIn(secret_key, raw_json)
+            serialized = json.dumps(res, indent=2)
+            self.assertNotIn(sample_wpa, serialized)
+            self.assertNotIn(sample_tok, serialized)
+            out_json.write_text(serialized, encoding="utf-8")
             self.assertIn("StopWatch ready: 468 x 468", res["lines"])
 
             # Error path with embedded secret is also redacted
             bad_mod = _FakeSerialMod([
-                f'SW1 {{"id":8,"ok":false,"error":"WPA2: {secret_wpa}"}}\n'.encode(),
+                f'SW1 {{"id":8,"ok":false,"error":"WPA2: {sample_wpa}"}}\n'.encode(),
             ])
             with self.assertRaises(RuntimeError) as ctx:
                 bench_hw.collect_serial(
                     "COM99", duration_s=0.1, do_reset=False,
                     command='{"id":8,"cmd":"hello"}', serial_mod=bad_mod,
                 )
-            self.assertNotIn(secret_wpa, str(ctx.exception))
+            self.assertNotIn(sample_wpa, str(ctx.exception))
 
     def test_cmd_requires_correlated_ok_true_reply(self):
         # Unrelated id fails

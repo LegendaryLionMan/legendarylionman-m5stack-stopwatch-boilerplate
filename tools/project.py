@@ -1,4 +1,5 @@
 """Local project status, verification, and template generation."""
+from __future__ import annotations
 
 import argparse
 from datetime import date, datetime, timedelta, timezone
@@ -17,6 +18,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from typing import Any
 import uuid
 import zipfile
 from urllib.parse import unquote, urlsplit

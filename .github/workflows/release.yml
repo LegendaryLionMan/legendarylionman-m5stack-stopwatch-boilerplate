@@ -50,9 +50,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ steps.tag.outputs.tag }}
-      - name: Pin the commit
+      - name: Pin the commit & reject mismatched branch dispatch
         id: sha
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          EVENT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag_sha="$(git rev-parse HEAD)"
+          if [ "$tag_sha" != "$EVENT_SHA" ]; then
+            echo "::error::Tag $TAG points to $tag_sha, but workflow was dispatched on $REF_NAME ($EVENT_SHA). Run on tag $TAG instead."
+            exit 1
+          fi
+          echo "sha=$tag_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -80,7 +90,6 @@ jobs:
     needs: verify-tag
     uses: ./.github/workflows/security-scan.yml
     with:
-      ref: ${{ needs.verify-tag.outputs.sha }}
       version: ${{ needs.verify-tag.outputs.tag }}
       profile: stopwatch
       fail_on: high
