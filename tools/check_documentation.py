@@ -340,8 +340,8 @@ def check_profile_consistency(root: Path) -> list[str]:
         return []
 
     env_flags = _resolve_platformio_env_flags(ini_path)
-    if "m5stack-stopwatch" not in env_flags:
-        # Derived app uses custom environment names rather than starter 5-profile catalog.
+    if not {"m5stack-stopwatch-lvgl", "m5stack-stopwatch-setup-ap"}.issubset(env_flags):
+        # Derived app ships custom/single watch environments rather than the 5-profile starter catalog.
         return []
 
     text = selector_path.read_text(encoding="utf-8", errors="replace")

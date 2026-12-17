@@ -756,7 +756,14 @@ def upgrade_apply(
     ).strip()
 
     categories = ["managed"] if managed_only else ["managed", "merge"]
-    candidate_items = [item for cat in categories for item in plan["changes"][cat]]
+    skipped_absent_local: list[str] = []
+    candidate_items: list[dict[str, str]] = []
+    for cat in categories:
+        for item in plan["changes"][cat]:
+            if cat == "merge" and item["status"][:1].upper() == "M" and not (root / item["path"]).exists():
+                skipped_absent_local.append(item["path"])
+                continue
+            candidate_items.append(item)
     selected_paths = [
         item["path"] for item in candidate_items if not _matches_target_ref(root, to_ref, item)
     ]
@@ -765,6 +772,7 @@ def upgrade_apply(
             item["path"]
             for item in plan["changes"]["merge"]
             if not _matches_target_ref(root, to_ref, item)
+            and not (item["status"][:1].upper() == "M" and not (root / item["path"]).exists())
         ]
         if managed_only
         else []
@@ -848,6 +856,7 @@ def upgrade_apply(
         "target_revision": target_rev,
         "applied_paths": applied_paths,
         "pending_merge_paths": pending_merge_paths,
+        "skipped_absent_local": skipped_absent_local,
         "skipped_project_owned": [item["path"] for item in plan["changes"]["project_owned"]],
         "conflicts": conflicts,
         "changelog_entries": plan["changelog_entries"],

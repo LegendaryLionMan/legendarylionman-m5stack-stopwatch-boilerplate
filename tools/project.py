@@ -179,7 +179,11 @@ def check_skills_parity(root):
 
 
 TEMPLATE_ONLY_PREFIXES = (f"{FIRMWARE}/", "03. Testing/companion/")
-TEMPLATE_ONLY_FILES = {"04. Documentation/PROJECTS.md", ".github/workflows/release.yml"}
+TEMPLATE_ONLY_FILES = {
+    "04. Documentation/PROJECTS.md",
+    ".github/workflows/release.yml",
+    "04. Documentation/firmware-selector.html",
+}
 
 
 def uses_project_verification(state):
