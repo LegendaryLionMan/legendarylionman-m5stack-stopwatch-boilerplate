@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Derived Upgrade Compatibility for Single-Firmware & Companionless Apps (`tools/project.py`, `tools/check_documentation.py`, `tools/boilerplate_upgrade.py`, `03. Testing/host/test_documentation.py`)**:
+  - Moved `04. Documentation/firmware-selector.html` to `TEMPLATE_ONLY_FILES` in `tools/project.py` so derived apps using custom `verification` without the 5-profile selector pass `project.py check`.
+  - Updated `check_profile_consistency()` in `tools/check_documentation.py` to check for the 5-profile modular envs (`m5stack-stopwatch-lvgl`, `m5stack-stopwatch-setup-ap`) so derived single-firmware apps keeping `[env:m5stack-stopwatch]` skip cleanly, and made `03. Testing/host/test_documentation.py` self-contained.
+  - Updated `upgrade_apply()` in `tools/boilerplate_upgrade.py` to skip modified optional `merge` files that were intentionally omitted locally (such as `companion/index.html` when `"companion_index": null`), recording them under `skipped_absent_local` instead of failing `git apply --3way`.
+
+### Upgrade notes for derived projects
+- Automatic via `python tools/project.py upgrade --apply`: updates `tools/project.py`, `tools/check_documentation.py`, `tools/boilerplate_upgrade.py`, and host tests cleanly so derived apps without `companion/index.html` or `firmware-selector.html` pass upgrades and `project.py check`.
+
 ## [v1.7.6] - 2026-12-17
 
 ### Added

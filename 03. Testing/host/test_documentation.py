@@ -60,14 +60,29 @@ class DocumentationCheckTests(unittest.TestCase):
                 "[env:m5stack-stopwatch-setup-ap]\nextends = env:m5stack-stopwatch-setup\nbuild_flags = -D STOPWATCH_MODULE_LVGL\n",
                 encoding="utf-8",
             )
+            selector_payload = {
+                "profiles": [
+                    {"key": "default", "env": "m5stack-stopwatch", "required_flags": []},
+                    {"key": "lvgl", "env": "m5stack-stopwatch-lvgl", "required_flags": ["STOPWATCH_MODULE_LVGL"]},
+                    {"key": "power", "env": "m5stack-stopwatch-power", "required_flags": ["STOPWATCH_MODULE_POWER"]},
+                    {"key": "setup", "env": "m5stack-stopwatch-setup", "required_flags": ["STOPWATCH_MODULE_POWER", "STOPWATCH_MODULE_SETUP"]},
+                    {"key": "setup-ap", "env": "m5stack-stopwatch-setup-ap", "required_flags": ["STOPWATCH_MODULE_POWER", "STOPWATCH_MODULE_SETUP", "STOPWATCH_MODULE_SETUP_AP"]},
+                ]
+            }
             (root / "04. Documentation" / "firmware-selector.html").write_text(
-                (ROOT / "04. Documentation" / "firmware-selector.html").read_text(encoding="utf-8"),
+                f'<!doctype html><html><body><script id="profile-catalog-data" type="application/json">{json.dumps(selector_payload)}</script></body></html>\n',
                 encoding="utf-8",
             )
             errors = doc_check.check_profile_consistency(root)
             self.assertTrue(any("setup-ap" in e for e in errors), errors)
 
-            # Single-profile derived checkout with custom env name skips cleanly
+            # Single-profile derived checkout (with standard m5stack-stopwatch or custom env) skips cleanly
+            (root / "platformio.ini").write_text(
+                "[env:m5stack-stopwatch]\nbuild_flags = -std=gnu++17\n"
+                "[env:m5stack-stopwatch-bench]\nextends = env:m5stack-stopwatch\nbuild_flags = -D STOPWATCH_BENCH=1\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(doc_check.check_profile_consistency(root), [])
             (root / "platformio.ini").write_text("[env:solar-watch]\nbuild_flags = -std=gnu++17\n", encoding="utf-8")
             self.assertEqual(doc_check.check_profile_consistency(root), [])
 
