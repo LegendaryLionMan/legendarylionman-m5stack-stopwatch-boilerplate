@@ -29,6 +29,7 @@ lv_obj_t* label(lv_obj_t* parent, const char* text, const lv_font_t* font,
 lv_obj_t* button(lv_obj_t* parent, int size, int x, std::uint32_t color) {
     auto* obj = lv_button_create(parent);
     lv_obj_remove_style_all(obj);
+    lv_obj_remove_flag(obj, LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_set_size(obj, size * 29 / 100, size * 12 / 100);
     lv_obj_align(obj, LV_ALIGN_CENTER, x, size * 22 / 100);
     fill(obj, color, LV_RADIUS_CIRCLE);
