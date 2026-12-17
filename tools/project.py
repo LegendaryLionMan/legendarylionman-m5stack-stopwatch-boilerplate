@@ -29,6 +29,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import boilerplate_upgrade  # noqa: E402
+import check_documentation  # noqa: E402
 import flash_update  # noqa: E402
 import render_branding  # noqa: E402
 STATUS_FILE = "project-status.json"
@@ -269,7 +270,12 @@ def check(root):
         "platformio.ini",
         "02. Implementation/MODULES.md",
         "04. Documentation/STRUCTURE-POLICY.md",
+        "04. Documentation/WRITING-GUIDE.md",
+        "04. Documentation/VISUAL-GUIDE.md",
+        "04. Documentation/GLOSSARY.md",
+        "04. Documentation/firmware-selector.html",
         *companion_req,
+        "tools/check_documentation.py",
         "tools/embed_companion.py",
         "tools/check_owner_card.py",
         "tools/lvgl_sdl_flags.py",
@@ -303,6 +309,7 @@ def check(root):
         f"{HOST_TESTS}/test_verification.py",
         f"{HOST_TESTS}/test_lvgl_replay.py",
         f"{HOST_TESTS}/test_hygiene.py",
+        f"{HOST_TESTS}/test_documentation.py",
         f"{HOST_TESTS}/test_boilerplate_upgrade.py",
         f"{FIRMWARE}/include/lv_conf.h",
         f"{FIRMWARE}/include/stopwatch_modules/lvgl/timer_view.h",
@@ -357,6 +364,9 @@ def check(root):
         raise ValueError("Missing project files: " + ", ".join(missing))
     check_owner_card(root, quick_ref=quick_ref)
     check_skills_parity(root)
+    doc_profile_errors = check_documentation.check_profile_consistency(root)
+    if doc_profile_errors:
+        raise ValueError("; ".join(doc_profile_errors))
     return state
 
 

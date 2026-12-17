@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Documentation & Visual Standards Pilot (`TPL-012`, `TPL-013`, `TPL-014`)**: Added `04. Documentation/WRITING-GUIDE.md`, `04. Documentation/VISUAL-GUIDE.md`, `04. Documentation/GLOSSARY.md`, Mermaid flows with written equivalents across all core guides, and the read-only offline firmware chooser `04. Documentation/firmware-selector.html` (staged to GitHub Pages via `build_pages_hub.py` and `.github/workflows/pages.yml`).
+- **Deterministic + Advisory Documentation Checker (`tools/check_documentation.py`, `03. Testing/host/test_documentation.py`)**: Enforces broken local link/anchor checks, missing `<img>` `alt`/SVG/Mermaid text equivalents, and `platformio.ini` profile flag alignment (`verify.yml` & `test_hygiene.py`), while keeping readability and terminology checks (`--advisory`) non-blocking.
+
+### Changed
+- **High-Risk Procedures & Command Separation**: Separated USB setup (`setup` and `setup-ap`) from Watch Hotspot (`setup-ap` only) on `quick-reference.html` (preserving 1-page print layout), clarified Fresh Install NVS-erase warnings (`0x9000–0xDFFF`) and 4 OTA update prerequisites (including `--dry-run` serial contact and stopping on failure) across `build_pages_hub.py`, `tools/flash_update.py`, and `05. Go-Live/RELEASE.md`, split `README.md` / `USER_MANUAL.md` commands into read-only, local generated, watch, and remote GitHub tiers, split `03. Testing/TESTING.md` hardware checks into per-check `observed`/`pending` rows (`C152` vs. `C152-V11`), updated `qa_capture.py` multi-viewport checks for `firmware-selector.html`, updated `boilerplate-manifest.json`, and synced `.agents/skills/` ↔ `.github/skills/` (`maintain-project-docs`, `stopwatch-quick-reference`).
+
+### Upgrade notes for derived projects
+- Automatic via `python tools/project.py upgrade --apply`: installs `04. Documentation/{WRITING-GUIDE,VISUAL-GUIDE,GLOSSARY}.md` and `tools/check_documentation.py` (`managed`), merges `04. Documentation/firmware-selector.html`, `quick-reference.html`, `05. Go-Live/RELEASE.md`, and `.github/workflows/verify.yml` (`merge`), and preserves app-specific glossary additions in optional `project_owned` `04. Documentation/GLOSSARY-LOCAL.md`.
+
 ## [v1.7.5] - 2026-12-17
 
 ### Added

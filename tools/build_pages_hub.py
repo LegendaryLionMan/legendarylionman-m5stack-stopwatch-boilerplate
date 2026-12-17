@@ -237,6 +237,7 @@ def build_pages_hub(
     companion_raw = status.get("companion_index", "companion/index.html")
     companion_rel = str(companion_raw).strip() if companion_raw else ""
     banner_rel = str(status.get("header_banner") or "04. Documentation/header-banner.png").strip() or "04. Documentation/header-banner.png"
+    selector_rel = "04. Documentation/firmware-selector.html"
 
     stage_dir = validated_out.parent / f".tmp-pages-stage-{uuid.uuid4().hex[:8]}"
     stage_dir.mkdir(parents=True, exist_ok=False)
@@ -244,6 +245,7 @@ def build_pages_hub(
         has_quick = _copy_if_present(root / quick_rel, stage_dir / quick_rel)
         has_companion = bool(companion_rel) and _copy_if_present(root / companion_rel, stage_dir / companion_rel)
         has_banner = _copy_if_present(root / banner_rel, stage_dir / banner_rel)
+        has_selector = _copy_if_present(root / selector_rel, stage_dir / "firmware-selector.html")
         _copy_if_present(root / "04. Documentation" / "DEVELOPMENT.md", stage_dir / "04. Documentation" / "DEVELOPMENT.md")
 
         manifests: list[dict[str, str]] = []
@@ -333,6 +335,11 @@ def build_pages_hub(
                 f'<a class="btn {cls}" href="{html.escape(_url_quote_path(quick_rel))}">'
                 "Open Printable Quick Reference</a>"
             )
+        if has_selector:
+            action_links.append(
+                '<a class="btn secondary" href="firmware-selector.html">'
+                "Choose Firmware Profile (Read-Only)</a>"
+            )
 
         releases_url = _repo_releases_url(branding)
         releases_link_html = (
@@ -381,10 +388,11 @@ def build_pages_hub(
             flasher_section = f"""
       <section class="flasher" aria-labelledby="flasher-heading">
         <h2 id="flasher-heading">One-Click USB Web Flasher — Fresh Install (ESP32-S3)</h2>
-        <p class="hint">Connect your M5Stack StopWatch C152 via a USB-C data cable in Chrome or Edge. If the port stays busy or sleeps, hold Power ~2 s until the internal green LED turns on, release, then install. For local hotspot setup on <code>setup-ap</code>, hold <strong>Btn B (~1.6 s)</strong>, join <code>StopWatch-Setup-*</code> Wi-Fi, and open <code>http://192.168.4.1/</code> directly.</p>
         <div class="warn-box" role="alert">
-          <strong>Fresh Install Warning:</strong> Browser flashing writes a full merged image from <code>0x0000</code> and <strong>overwrites saved NVS settings (<code>0x9000–0xDFFF</code>)</strong>. To preserve saved NVS settings during an update, run the verified CLI updater: <code>python tools/flash_update.py --port &lt;PORT&gt; --package &lt;profile-app.bin&gt; --metadata release-metadata.json --profile &lt;profile&gt;</code>.
-        </div>{picker_html}
+          <strong>Fresh Install Warning (Erases Saved NVS):</strong> Selecting a profile and flashing here writes a full requested image (<code>*-merged.bin</code>) from <code>0x0000</code> and <strong>overwrites saved NVS settings (<code>0x9000–0xDFFF</code>, including saved brightness)</strong>. To keep saved settings when replacing compatible installed firmware, stop here and run the CLI updater instead.
+        </div>
+        <p class="hint"><strong>Keep saved settings (4 required checks):</strong> Use <code>python tools/flash_update.py --port &lt;PORT&gt; --package &lt;profile-app.bin&gt; --metadata release-metadata.json --profile &lt;profile&gt;</code> only when: (1) installed firmware answers <code>SW1 hello</code>, (2) the requested image is an app-only <code>*-firmware.bin</code>, (3) <code>release-metadata.json</code> matches, and (4) an active OTA slot (<code>app0</code>/<code>app1</code>) is valid. Even <code>--dry-run</code> contacts the watch over USB serial and <code>esptool read_flash</code>. If any check fails, stop — never auto-fall back to Fresh Install.</p>
+        <p class="hint"><strong>Transport rule:</strong> Browser USB Web Serial works on <code>setup</code> and <code>setup-ap</code>; the local Watch Hotspot (<code>192.168.4.1</code>, hold Btn B ~1.6 s) works only on <code>setup-ap</code>. If the USB port stays busy during Fresh Install, hold Power ~2 s until the green LED lights up, release, then retry.</p>{picker_html}
         <label class="ack-row" for="fresh-install-ack">
           <input id="fresh-install-ack" type="checkbox">
           <span>I understand this fresh install will erase saved watch settings in NVS (<code>0x9000–0xDFFF</code>).</span>
@@ -601,6 +609,7 @@ def build_pages_hub(
         "has_quick_reference": has_quick,
         "has_companion": has_companion,
         "has_banner": has_banner,
+        "has_firmware_selector": has_selector,
         "manifests": [m["manifest"] for m in manifests],
         "has_web_flasher": bool(manifests),
     }

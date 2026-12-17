@@ -210,10 +210,16 @@
       font-weight: 600;
       text-underline-offset: 0.16em;
     }
+    .doc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      align-items: center;
+    }
     .setup-p {
-      margin: 0 0 0.75rem;
+      margin: 0 0 0.5rem;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     @media (max-width: 44rem) {
@@ -332,9 +338,15 @@
       <section class="card" aria-labelledby="setup">
         <h2 id="setup">Optional browser setup</h2>
         <p class="setup-p">
-          With the <code>setup</code> or <code>setup-ap</code> profile flashed, connect over USB Web Serial (Chrome/Edge) or the watch hotspot (<code>192.168.4.1</code>) to inspect voltage-estimated battery %, battery/VBUS/PSRAM &amp; board telemetry, and persist brightness.
+          <strong>USB setup (<code>setup</code> &amp; <code>setup-ap</code>):</strong> Connect by USB-C in desktop Chrome or Edge to inspect voltage-estimated battery %, VBUS, PSRAM, and save brightness.
         </p>
-        <a class="doc-link" href="companion/index.html">Open the offline setup companion</a>
+        <p class="setup-p">
+          <strong>Watch hotspot (<code>setup-ap</code> only):</strong> Hold <strong>Btn B (~1.6 s)</strong>, join <code>StopWatch-Setup-*</code> Wi-Fi, and open <code>http://192.168.4.1/</code>.
+        </p>
+        <div class="doc-links">
+          <a class="doc-link" href="companion/index.html">Open offline setup companion</a>
+          <a class="doc-link" href="04.%20Documentation/firmware-selector.html">Choose firmware profile</a>
+        </div>
       </section>
     </div>
   </main>

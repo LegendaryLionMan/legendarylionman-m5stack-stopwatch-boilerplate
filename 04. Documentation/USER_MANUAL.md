@@ -39,53 +39,60 @@ Pass `--skip-banner` to `init` or `new` if you intentionally want to re-render `
 
 Every StopWatch repository opens its `README.md` with `04. Documentation/header-banner.png` (`2240×720`, `1120×360 @ 2x`) and includes a 6-shot `qa_screenshots/` gallery.
 
-1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, version, dial readout (or optional `"dial_image": "qa_screenshots/01_..."` to embed a real `468×468` render), and `github` metadata (`description`, `topics`, `homepage`).
-2. Re-render the hero banner (or generate a `1280×640` GitHub OpenGraph social preview under `.tmp/`), or run `python tools/project.py bump X.Y.Z` to sync version numbers across `branding.json`, `README.md`, and `header-banner.png` together:
+1. Edit [`tools/branding.json`](../tools/branding.json) to adjust the eyebrow, title (`title_white` + `title_gold`), subtitle, description, 4 pill badges, dial readout (or optional `"dial_image": "qa_screenshots/01_..."` to embed a real `468×468` render), and `github` metadata (`description`, `topics`, `homepage`). Keep release versions managed automatically by `auto-release.yml` on PR merge.
+2. Re-render the hero banner or optional OpenGraph preview (writes local images only):
    ```powershell
    python tools/render_branding.py
    python tools/render_branding.py --social-preview .tmp/social-preview.png
-   python tools/project.py bump 1.3.0
    ```
-3. Sync your repository's GitHub **About** description, topics, homepage, merge hygiene (`--delete-branch-on-merge`), and solo-owner `main` branch protection (`--protect-main`) cleanly via `gh`:
+3. Preview, then optionally sync your repository's GitHub **About** description, topics, homepage, merge hygiene, and branch protection (remote mutation):
    ```powershell
    python tools/project.py sync-github --dry-run --protect-main
    python tools/project.py sync-github --protect-main
    ```
 4. Capture or refresh the 6 visual QA screenshots (`01_watch_idle.png`–`03_watch_paused.png` round `468×468` RGBA with transparent corners, `04_quick_reference.png`, `05_companion_mobile.png`, `06_companion_desktop.png`):
    ```powershell
-   python tools/qa_capture.py
-   # Or import authentic SDL/LVGL 9.6 replay captures (e.g. from CI artifact lvgl-captures):
-   python tools/qa_capture.py --lvgl-dir path/to/lvgl-captures
-   # Or preserve existing authentic 01..03 dials while refreshing 04..06:
+   # Preserve authentic LVGL 01..03 dial renders while updating 04..06:
    python tools/qa_capture.py --skip-dials
+   # Or import fresh SDL/LVGL 9.6 replay captures (e.g. from CI artifact lvgl-captures):
+   python tools/qa_capture.py --lvgl-dir path/to/lvgl-captures
    ```
-5. Optional **GitHub Pages** Owner Hub: `.github/workflows/pages.yml` publishes `quick-reference.html` and `companion/index.html` over HTTPS so owners can connect via Web Serial directly from Chrome/Edge without cloning.
+5. Optional **GitHub Pages** Owner Hub: `.github/workflows/pages.yml` publishes `quick-reference.html`, `companion/index.html`, and `04. Documentation/firmware-selector.html` over HTTPS so owners can compare profiles and connect via Web Serial without cloning.
 
-See [HARDWARE-PLAYBOOK.md](HARDWARE-PLAYBOOK.md) for harvested C152 firmware, LVGL 9.6, audio, power, and NVS Safe Mode engineering rules, plus `tools/bench_hw.py` and `tools/release_package.py`.
+See [HARDWARE-PLAYBOOK.md](HARDWARE-PLAYBOOK.md) for harvested C152 firmware, LVGL 9.6, audio, power, and NVS Safe Mode engineering rules, plus `tools/bench_hw.py`, `tools/flash_update.py`, and `tools/release_package.py`.
 
 ---
 
 ## 3. Daily Development, Modules & Verification
 
+### Read-Only Local Checks (Never Contact Watch or GitHub)
+
 ```powershell
-# Inspect current 00-05 stage, focus, and boilerplate lineage
-python tools/project.py status
-
-# Inspect local toolchains, repo layout, skill parity, and security audit
-python tools/project.py doctor
-
-# Fast host & governance loop (no PlatformIO required)
+python tools/project.py status --offline
+python tools/project.py doctor --offline
 python tools/project.py check
+python tools/check_documentation.py
+python tools/check_documentation.py --advisory
 python tools/security_audit.py
+python tools/security_gate.py --profile stopwatch --offline --fail-on high
 python -B -m unittest discover -s "03. Testing/host"
 python tools/check_owner_card.py
 node --test "03. Testing/companion/companion.test.cjs"
+```
 
-# Full native + firmware verification (requires PlatformIO Core + g++)
+### Offline Native & Firmware Builds (Requires PlatformIO Core + `g++`)
+
+```powershell
 python tools/project.py verify --native-only
 python tools/project.py verify
 python tools/project.py verify --module lvgl --capture-dir .tmp/lvgl-captures
 ```
+
+### Firmware Choice, Fresh Install vs. Data-Preserving Update
+
+- Open [firmware-selector.html](firmware-selector.html) offline to compare profiles without touching any watch or opening Web Serial (`setup` provides USB setup only; `setup-ap` adds the Watch Hotspot at `192.168.4.1`).
+- **Fresh Install (`*-merged.bin` or Web Flasher):** Overwrites saved NVS (`0x9000–0xDFFF`, erasing saved brightness).
+- **Update (`tools/flash_update.py`):** Preserves NVS only when installed firmware answers `SW1 hello`, requested image is `*-firmware.bin`, `release-metadata.json` matches, and active OTA `otadata` is valid. Note that `--dry-run` still contacts the watch over USB serial/`esptool read_flash` without writing flash; stop if any check fails.
 
 When moving between lifecycle stages (`00`–`05`), update `project-status.json`:
 

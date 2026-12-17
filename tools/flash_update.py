@@ -1,4 +1,15 @@
-"""tools/flash_update.py — Verified data-preserving OTA slot updater for M5Stack StopWatch C152."""
+"""tools/flash_update.py — Verified data-preserving OTA slot updater for M5Stack StopWatch C152.
+
+Prerequisites to preserve saved NVS settings (0x9000–0xDFFF):
+  1. Installed firmware replies to an SW1 `hello` command over USB serial.
+  2. Requested image is an app-only `*-firmware.bin` binary (not a full `*-merged.bin`).
+  3. Release metadata JSON matches the requested profile, family, version, and SHA-256.
+  4. Partition table and `otadata` identify a valid active slot (`app0` or `app1`).
+
+IMPORTANT: `--dry-run` still contacts the connected watch via SW1 serial and `esptool read_flash`;
+it only skips the final `write_flash`. If any verification check fails, stop cleanly — never fall back
+to a Fresh Install (`*-merged.bin`) unless you intend to erase saved NVS settings.
+"""
 from __future__ import annotations
 
 import argparse
@@ -258,7 +269,10 @@ def perform_cli_update(
     replies = hello_res.get("json_replies") or []
     hello_data = next((r.get("data") for r in replies if r.get("ok") is True and isinstance(r.get("data"), dict)), None)
     if not hello_data:
-        raise ValueError("Device did not return a valid SW1 hello payload over serial.")
+        raise ValueError(
+            "Installed firmware did not return a valid SW1 hello payload over serial. "
+            "Stop here without writing flash; do not run a Fresh Install (*-merged.bin) if you want to keep saved NVS settings."
+        )
 
     device_info = {
         "chip": "ESP32-S3",
@@ -312,12 +326,22 @@ def perform_cli_update(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", required=True, help="Serial port (e.g. COM3 or /dev/ttyACM0).")
-    parser.add_argument("--package", type=Path, required=True, help="Path to *-firmware.bin app binary.")
-    parser.add_argument("--metadata", type=Path, required=True, help="Path to release-metadata.json.")
-    parser.add_argument("--profile", default="m5stack-stopwatch", help="Profile key inside release-metadata.json.")
-    parser.add_argument("--dry-run", action="store_true", help="Verify device + ranges without writing flash.")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Verified NVS-preserving OTA update for StopWatch C152. Requires installed SW1 hello, "
+            "app-only *-firmware.bin, matching release-metadata.json, and valid active OTA slot. "
+            "If any check fails, stop instead of erasing NVS."
+        )
+    )
+    parser.add_argument("--port", required=True, help="Serial port connected to the target watch (e.g. COM3 or /dev/ttyACM0).")
+    parser.add_argument("--package", type=Path, required=True, help="Path to requested app-only *-firmware.bin image.")
+    parser.add_argument("--metadata", type=Path, required=True, help="Path to release-metadata.json matching the requested image.")
+    parser.add_argument("--profile", default="m5stack-stopwatch", help="Requested profile key inside release-metadata.json.")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Contact the connected watch (SW1 hello + esptool read_flash) and verify target ranges without writing flash.",
+    )
     args = parser.parse_args(argv)
     plan = perform_cli_update(
         port=args.port,

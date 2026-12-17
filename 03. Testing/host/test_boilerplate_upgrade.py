@@ -217,6 +217,7 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/auto_release.py",
                 "tools/release.json",
                 "tools/firmware_budget.py",
+                "tools/check_documentation.py",
                 "README.md",
                 "04. Documentation/header-banner.png",
                 "04. Documentation/USER_MANUAL.md",
@@ -224,6 +225,10 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "04. Documentation/BOILERPLATE-UPGRADES.md",
                 "04. Documentation/HARDWARE-PLAYBOOK.md",
                 "04. Documentation/STACK-REFERENCE.md",
+                "04. Documentation/WRITING-GUIDE.md",
+                "04. Documentation/VISUAL-GUIDE.md",
+                "04. Documentation/GLOSSARY.md",
+                "04. Documentation/firmware-selector.html",
                 ".gitattributes",
                 ".gitignore",
                 ".github/release.yml",
@@ -236,6 +241,7 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 ".github/workflows/release.yml",
                 ".github/workflows/pages.yml",
                 "03. Testing/host/test_hygiene.py",
+                "03. Testing/host/test_documentation.py",
                 "03. Testing/host/test_boilerplate_upgrade.py",
             ):
                 src = ROOT / rel
@@ -383,7 +389,13 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/auto_release.py",
                 "tools/release.json",
                 "tools/firmware_budget.py",
+                "tools/check_documentation.py",
+                "03. Testing/host/test_documentation.py",
                 "04. Documentation/STACK-REFERENCE.md",
+                "04. Documentation/WRITING-GUIDE.md",
+                "04. Documentation/VISUAL-GUIDE.md",
+                "04. Documentation/GLOSSARY.md",
+                "04. Documentation/firmware-selector.html",
                 ".github/ISSUE_TEMPLATE/boilerplate_learning.md",
                 ".github/workflows/auto-release.yml",
                 ".github/workflows/security-scan.yml",
@@ -559,7 +571,13 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 "tools/auto_release.py",
                 "tools/release.json",
                 "tools/firmware_budget.py",
+                "tools/check_documentation.py",
+                "03. Testing/host/test_documentation.py",
                 "04. Documentation/STACK-REFERENCE.md",
+                "04. Documentation/WRITING-GUIDE.md",
+                "04. Documentation/VISUAL-GUIDE.md",
+                "04. Documentation/GLOSSARY.md",
+                "04. Documentation/firmware-selector.html",
                 ".github/ISSUE_TEMPLATE/boilerplate_learning.md",
                 ".github/workflows/auto-release.yml",
                 ".github/workflows/security-scan.yml",
@@ -975,3 +993,83 @@ class BoilerplateUpgradeTests(unittest.TestCase):
                 retained = project.read_lock(project.lock_file_path(temp_root))
                 self.assertTrue(retained["pending_github_close"])
                 self.assertEqual(retained["github_issue_number"], 55)
+
+    def test_pilot_manifest_preserves_custom_paths_glossary_local_and_second_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            upstream = temp_root / "upstream"
+            derived = temp_root / "derived"
+            bare = temp_root / "upstream.git"
+
+            upstream.mkdir()
+            _git(upstream, "init", "-b", "main")
+            _git(upstream, "config", "user.email", "test@example.com")
+            _git(upstream, "config", "user.name", "Test")
+            manifest = {
+                "schema_version": 1,
+                "boilerplate_repo": boilerplate_upgrade.DEFAULT_REPO,
+                "managed": ["04. Documentation/WRITING-GUIDE.md", "tools/check_documentation.py"],
+                "merge": ["README.md", "04. Documentation/firmware-selector.html"],
+                "project_owned": ["project-status.json", "04. Documentation/GLOSSARY-LOCAL.md"],
+            }
+            (upstream / "tools").mkdir()
+            (upstream / "04. Documentation").mkdir()
+            (upstream / "tools" / "boilerplate-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (upstream / "tools" / "check_documentation.py").write_text("V = 1\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "WRITING-GUIDE.md").write_text("# Guide v1\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "firmware-selector.html").write_text("<h1>Selector v1</h1>\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "GLOSSARY-LOCAL.md").write_text("# upstream template note\n", encoding="utf-8")
+            (upstream / "README.md").write_text("# App v1\n", encoding="utf-8")
+            (upstream / "CHANGELOG.md").write_text("## [v1.0.0] - 2026-12-01\n- Init\n", encoding="utf-8")
+            (upstream / "project-status.json").write_text('{"kind":"template","name":"B","stage":"03","focus":"f"}', encoding="utf-8")
+            rev1 = _commit_all(upstream, "v1.0.0")
+            _git(upstream, "tag", "-a", "v1.0.0", "-m", "v1.0.0")
+
+            shutil.copytree(upstream, derived)
+            _git(derived, "config", "user.email", "test@example.com")
+            _git(derived, "config", "user.name", "Test")
+            project.write_status(derived, {
+                "name": "Custom Watch",
+                "kind": "project",
+                "stage": "02",
+                "focus": "Build",
+                "companion_index": None,
+                "quick_reference": "custom/qrc.html",
+                "boilerplate": {
+                    "repo": boilerplate_upgrade.DEFAULT_REPO,
+                    "version": "1.0.0",
+                    "revision": rev1,
+                    "synced_at": "2026-12-10",
+                },
+            })
+            (derived / "04. Documentation" / "GLOSSARY-LOCAL.md").write_text("# Local Watch Terms\n", encoding="utf-8")
+            _commit_all(derived, "custom baseline")
+
+            # Upstream v1.1.0 updates guide, checker, and selector
+            (upstream / "tools" / "check_documentation.py").write_text("V = 2\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "WRITING-GUIDE.md").write_text("# Guide v2\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "firmware-selector.html").write_text("<h1>Selector v2</h1>\n", encoding="utf-8")
+            (upstream / "04. Documentation" / "GLOSSARY-LOCAL.md").write_text("# OVERWRITTEN?\n", encoding="utf-8")
+            (upstream / "CHANGELOG.md").write_text(
+                "## [v1.1.0] - 2026-12-17\n### Upgrade notes for derived projects\n- Run `check_documentation.py`.\n\n## [v1.0.0] - 2026-12-01\n- Init\n",
+                encoding="utf-8",
+            )
+            rev2 = _commit_all(upstream, "v1.1.0")
+            _git(upstream, "tag", "-a", "v1.1.0", "-m", "v1.1.0")
+            _git(temp_root, "clone", "--bare", str(upstream), str(bare))
+
+            res1 = boilerplate_upgrade.upgrade_apply(derived, remote_url=bare.as_uri(), managed_only=False)
+            self.assertEqual(res1["conflicts"], [])
+            self.assertEqual((derived / "04. Documentation" / "WRITING-GUIDE.md").read_text(encoding="utf-8"), "# Guide v2\n")
+            self.assertEqual((derived / "04. Documentation" / "firmware-selector.html").read_text(encoding="utf-8"), "<h1>Selector v2</h1>\n")
+            self.assertEqual((derived / "04. Documentation" / "GLOSSARY-LOCAL.md").read_text(encoding="utf-8"), "# Local Watch Terms\n")
+            st = project.read_status(derived)
+            self.assertEqual(st["companion_index"], None)
+            self.assertEqual(st["quick_reference"], "custom/qrc.html")
+            self.assertEqual(st["boilerplate"]["revision"], rev2)
+            _commit_all(derived, "upgraded to v1.1.0")
+
+            # Second upgrade run when already at latest produces no unexpected edits
+            plan2 = boilerplate_upgrade.upgrade_plan(derived, remote_url=bare.as_uri())
+            self.assertEqual(plan2["changes"]["managed"], [])
+            self.assertEqual(plan2["changes"]["merge"], [])

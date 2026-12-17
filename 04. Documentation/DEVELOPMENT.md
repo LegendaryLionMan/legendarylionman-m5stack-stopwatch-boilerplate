@@ -23,6 +23,26 @@ The product page lists a 466×466 panel. Some sibling apps use a 468×468 simula
 
 If the panel is dark, capture startup over USB and distinguish expander failure, unexpected board, and a recognized panel with no visible output. If a future build uses LVGL, verify its buffer stride and allocation as well as its flush callback. Validate power and wake paths on USB and battery separately. The Casio and Radio checkouts document USB serial disappearing when ESP32 light sleep is entered while VBUS is present.
 
+```mermaid
+flowchart TD
+  Plug["Connect watch via USB-C data cable"] --> Port{"Serial port visible<br/>(pio device list)?"}
+  Port -- "No" --> Hold["Hold Power ~2 s until green LED lights up,<br/>release, then recheck port"]
+  Hold --> Port2{"Port visible now?"}
+  Port2 -- "No" --> FailCable["Check USB data cable / host driver and stop"]
+  Port2 -- "Yes" --> Mon
+  Port -- "Yes" --> Mon["Close browser companion & open<br/>pio device monitor -p COMx -b 115200"]
+  Mon --> Log{"See StopWatch ready + 468x468 + PSRAM?"}
+  Log -- "No (I2C/panel error)" --> Exp["Check M5IOE1 (0x4F) G4/G5/G8 sequencing<br/>before M5.begin()"]
+  Log -- "Yes" --> Face{"Display visible on glass?"}
+  Face -- "Yes" --> Done["USB & display bring-up verified"]
+  Face -- "No (black screen)" --> Stride["Inspect CO5300 flush alignment & PSRAM buffer init"]
+```
+
+**Written USB bring-up & recovery sequence:**
+1. Connect with a USB-C data cable and run `pio device list`; if no port appears, hold Power `~2 s` until the internal green LED lights up, release, and recheck.
+2. Close any browser companion tab holding Web Serial, then run `pio device monitor -p COMx -b 115200` (reset the watch once if attached after boot).
+3. If `StopWatch ready` (`468×468`, `~8 MB` PSRAM) is missing, diagnose `M5IOE1` (`0x4F`) rail/reset sequencing (`G4`, `G5`, `G8`); if logs pass but the screen stays dark, inspect `CO5300` flush alignment and PSRAM buffer initialization.
+
 ## Maintainer notes
 
 Use the [C152 Hardware & Optimization Playbook](HARDWARE-PLAYBOOK.md) for verified LVGL 9.6 performance rules (`49.3 FPS` baseline, OPI PSRAM buffers, even `CO5300` multi-rect invalidation), `80/240 MHz` CPU scaling, `ES8311` speaker channel isolation, `HWCDC` 1 KB serial buffering, and 3-strike Safe Mode, and use the [M5Stack ecosystem map](M5STACK-ECOSYSTEM.md) for official tools (`M5StopWatch-UserDemo`, `M5StopWatch-PowerDemo`) and community feature examples.

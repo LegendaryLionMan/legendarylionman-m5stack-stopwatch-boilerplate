@@ -10,6 +10,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import boilerplate_upgrade
+import check_documentation
 import png_inspect
 import project
 import security_audit
@@ -202,61 +203,7 @@ class HygieneTests(unittest.TestCase):
         self.assertIn("esp32-s3", topics)
 
     def test_markdown_internal_links_and_anchors_resolve(self):
-        skip = {".git", ".pio", "node_modules", ".venv", "venv", ".tmp"}
-        link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-        heading_re = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
-
-        def github_slugs(md_path: Path) -> set[str]:
-            slugs: set[str] = set()
-            counts: dict[str, int] = {}
-            in_fence = False
-            for raw_line in md_path.read_text(encoding="utf-8").splitlines():
-                stripped = raw_line.strip()
-                if stripped.startswith("```"):
-                    in_fence = not in_fence
-                    continue
-                if in_fence:
-                    continue
-                m = heading_re.match(raw_line)
-                if not m:
-                    continue
-                text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", m.group(1))
-                text = re.sub(r"<[^>]+>", "", text).replace("`", "")
-                base = re.sub(r"[^\w\s-]", "", text.lower(), flags=re.UNICODE).strip().replace(" ", "-")
-                if not base:
-                    continue
-                n = counts.get(base, 0)
-                counts[base] = n + 1
-                slugs.add(base if n == 0 else f"{base}-{n}")
-            return slugs
-
-        slug_cache: dict[Path, set[str]] = {}
-        broken: list[str] = []
-        for md in ROOT.rglob("*.md"):
-            if any(part in skip for part in md.parts):
-                continue
-            in_fence = False
-            for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), start=1):
-                if line.strip().startswith("```"):
-                    in_fence = not in_fence
-                    continue
-                if in_fence:
-                    continue
-                line_no_code = re.sub(r"`[^`]+`", "", line)
-                for match in link_re.finditer(line_no_code):
-                    href = match.group(1).strip("<>")
-                    if href.startswith(("http://", "https://", "mailto:", "file://")):
-                        continue
-                    file_part, _, anchor = href.partition("#")
-                    target = md if not file_part else (md.parent / unquote(file_part)).resolve()
-                    if not target.exists():
-                        broken.append(f"{md.relative_to(ROOT)}:{lineno} -> missing {href}")
-                        continue
-                    if anchor and target.is_file() and target.suffix.lower() == ".md":
-                        if target not in slug_cache:
-                            slug_cache[target] = github_slugs(target)
-                        if anchor not in slug_cache[target]:
-                            broken.append(f"{md.relative_to(ROOT)}:{lineno} -> missing anchor #{anchor} in {target.name}")
+        broken = check_documentation.check_markdown_links(ROOT)
         self.assertEqual(broken, [], "Broken internal Markdown links:\n" + "\n".join(broken))
 
     def test_no_duplicate_legacy_layout_workflow(self):
