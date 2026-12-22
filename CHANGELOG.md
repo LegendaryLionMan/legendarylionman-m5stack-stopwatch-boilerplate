@@ -6,11 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.10] - 2026-12-22
+
 ### Added
 - **Optional WASM simulator Pages hook (`tools/build_pages_hub.py`, `.github/workflows/pages.yml`)**: Added `--simulator` / `simulator_file` support to stage an offline-capable single-file `simulator.html` (and link it from the Owner Hub) plus an opt-in Emscripten CI build step that runs only when `tools/build_wasm_sim.py` is present, with unit coverage in `03. Testing/host/test_pages_hub.py`.
 
 ### Changed
 - **Hardware Playbook & Skills (`HARDWARE-PLAYBOOK.md`, `stopwatch-storage-safemode`, `stopwatch-quick-reference`)**: Documented multi-Wi-Fi credential storage & non-blocking strongest-RSSI roaming (up to 5 saved SSIDs with rename-safe password isolation and masked `has_pass` exports), `2048`-byte HWCDC USB serial buffers for larger JSON replies, and optional offline QRC/companion UX patterns (editable Wi-Fi list, scan chips, password toggles, preset dropdown + geolocation TZ mapping, backup/restore, SVG theme toggle, USB-only SoftAP QR SVG, and simulator targets).
+
+### Pull requests
+- feat: add optional WASM simulator Pages hook and document multi-Wi-Fi & QRC patterns (#69)
 
 ## [v1.7.9] - 2026-12-17
 
