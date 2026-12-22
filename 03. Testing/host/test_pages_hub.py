@@ -181,3 +181,22 @@ class PagesHubTests(unittest.TestCase):
             for name in ("solar-setup-ap", "m5stack-stopwatch-default"):
                 spec = hub._describe_profile(name, checksum="", license_name="")
                 self.assertEqual(spec["transport"], "Setup support is unconfirmed.")
+
+    def test_optional_simulator_file_staged_and_linked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            out_no_sim = tmp_path / "site_no_sim"
+            res_no_sim = hub.build_pages_hub(ROOT, out_no_sim)
+            self.assertFalse(res_no_sim["has_simulator"])
+            self.assertFalse((out_no_sim / "simulator.html").exists())
+            self.assertNotIn("simulator.html", (out_no_sim / "index.html").read_text(encoding="utf-8"))
+
+            sim_src = tmp_path / "sim.html"
+            sim_src.write_text("<!doctype html><html><body>WASM Sim</body></html>", encoding="utf-8")
+            out_with_sim = tmp_path / "site_with_sim"
+            res_with_sim = hub.build_pages_hub(ROOT, out_with_sim, simulator_file=sim_src)
+            self.assertTrue(res_with_sim["has_simulator"])
+            self.assertTrue((out_with_sim / "simulator.html").is_file())
+            index_html = (out_with_sim / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="simulator.html"', index_html)
+            self.assertIn("C++ LVGL Simulator (Offline-Capable)", index_html)
