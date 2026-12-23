@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.14] - 2026-12-23
+
 ### Added
 - **Machine-Verifiable `bp-verify` Blueprint Gates (`tools/project.py`, `04. Documentation/BLUEPRINTS/`)**: Blueprints now embed ```` ```json bp-verify ```` regex checks. `project.py blueprints --mark <ID>` refuses to record incomplete implementations, `project.py blueprints --verify` checks adopted blueprints on demand, `project.py check` enforces adopted blueprints continuously, and `project.py doctor` surfaces `blueprints_pending_updates`.
 - **Managed `tools/fw_version_flags.py` & `03. Testing/host/test_wasm_sim.py`**: Added PlatformIO pre-script injecting `WATCH_FW_VERSION` from `tools/branding.json` (classified `managed` in `tools/boilerplate-manifest.json`) plus derived-safe host tests covering `fw_version_flags`, optional `simulator.html` staging, and `BP-03` template offline checks.
@@ -20,6 +22,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Upgrade notes for derived projects
 - Automatic via `python tools/project.py upgrade --apply`: installs `tools/fw_version_flags.py`, `03. Testing/host/test_wasm_sim.py`, updated `tools/project.py`, `BP-01..04`, and mirrored skills.
 - Run `python tools/project.py blueprints` and `python tools/project.py blueprints --verify` after upgrading to inspect any `update-available` or missing `bp-verify` requirements.
+
+### Pull requests
+- feat(blueprints): add bp-verify gates, BP-04 setup hardening, and fw_version_flags (#77)
 
 ## [v1.7.13] - 2026-12-23
 
