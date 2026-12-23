@@ -6,8 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.12] - 2026-12-23
+
 ### Fixed
 - **Derived-Repo Safety in `03. Testing/host/test_blueprints.py`**: Guarded `test_boilerplate_qrc_and_companion_have_accessible_theme_toggles` with `kind != "template"` so companionless derived StopWatch apps pass host tests cleanly after upgrading to `v1.7.11+`.
+
+### Pull requests
+- fix(tests): guard starter theme assertion in test_blueprints.py for derived repos (#73)
 
 ## [v1.7.11] - 2026-12-23
 
