@@ -411,3 +411,28 @@ test("Displays estimated battery label and optional hardware telemetry with fall
     assert.equal(await page.locator("#board-profile").textContent(), "\u2014");
   });
 });
+
+test("Theme toggle switches light/dark mode with 44px target and leaves hotspot storage empty", async () => {
+  await runPage(async page => {
+    await page.goto(localUrl);
+    const btn = page.locator("#theme-toggle");
+    assert.equal(await btn.evaluate(el => el.getBoundingClientRect().height) >= 44, true);
+    await btn.click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+    assert.equal(await btn.getAttribute("aria-pressed"), "true");
+    await btn.click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+    assert.equal(await btn.getAttribute("aria-pressed"), "false");
+  });
+
+  await runPage(async page => {
+    await page.route(hotspotUrl, route => route.fulfill({
+      body: readFileSync(localPage, "utf-8"),
+      contentType: "text/html",
+    }));
+    await page.goto(hotspotUrl);
+    await page.locator("#theme-toggle").click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
+  });
+});

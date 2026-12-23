@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0b1120">
   <title>M5Stack StopWatch — Owner Quick Reference</title>
   <style>
@@ -13,11 +13,51 @@
       --surface: #ffffff;
       --surface-alt: #eef3fb;
       --ink: #0f172a;
+      --heading: #0f172a;
       --muted: #475569;
       --border: #cbd5e1;
+      --item-border: #dbe4f0;
       --accent: #0f766e;
       --blue: #1d4ed8;
       --gold: #eab308;
+      --code-bg: #e2e8f0;
+      --note-bg: #ecfeff;
+      --note-border: #a5f3fc;
+      --note-ink: #164e63;
+    }
+    @media screen and (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --surface: #131c2e;
+        --surface-alt: #1a263d;
+        --ink: #e6eef9;
+        --heading: #dbeafe;
+        --muted: #9eb0c8;
+        --border: #324461;
+        --item-border: #24334a;
+        --blue: #60a5fa;
+        --code-bg: #1e2d45;
+        --note-bg: #0d2f36;
+        --note-border: #2e9bb0;
+        --note-ink: #cffafe;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --surface: #131c2e;
+      --surface-alt: #1a263d;
+      --ink: #e6eef9;
+      --heading: #dbeafe;
+      --muted: #9eb0c8;
+      --border: #324461;
+      --item-border: #24334a;
+      --blue: #60a5fa;
+      --code-bg: #1e2d45;
+      --note-bg: #0d2f36;
+      --note-border: #2e9bb0;
+      --note-ink: #cffafe;
     }
     * { box-sizing: border-box; }
     body {
@@ -99,13 +139,31 @@
       border: 1px solid #475569;
     }
     .btn-link:hover { background: #334155; }
+    .theme-btn {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      padding: 0;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+    }
+    .theme-btn:hover { background: #334155; }
+    .theme-btn svg { width: 20px; height: 20px; display: block; }
+    .theme-btn .icon-moon { display: block; color: #93c5fd; }
+    .theme-btn .icon-sun { display: none; color: #fbbf24; }
+    :root[data-theme="dark"] .theme-btn .icon-moon { display: none; }
+    :root[data-theme="dark"] .theme-btn .icon-sun { display: block; }
+    @media screen and (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .theme-btn .icon-moon { display: none; }
+      :root:not([data-theme="light"]) .theme-btn .icon-sun { display: block; }
+    }
     :focus-visible { outline: 2px solid #f0c53c; outline-offset: 2px; }
 
     h2 {
       font-size: 1.02rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #0f172a;
+      color: var(--heading);
       margin: 0 0 0.75rem;
       padding-bottom: 0.35rem;
       border-bottom: 2px solid var(--border);
@@ -137,6 +195,8 @@
       width: min(100%, 340px);
       height: auto;
     }
+    .svg-label { fill: var(--heading); }
+    .svg-sub { fill: var(--muted); }
     figcaption {
       margin-top: 0.45rem;
       color: var(--muted);
@@ -147,7 +207,7 @@
       display: flex;
       align-items: center;
       gap: 0.45rem;
-      color: #0f172a;
+      color: var(--heading);
       font-weight: 700;
       font-size: 0.96rem;
     }
@@ -160,7 +220,7 @@
       padding: 0.75rem 0.85rem;
       border-radius: 9px;
       background: var(--surface-alt);
-      border: 1px solid #dbe4f0;
+      border: 1px solid var(--item-border);
     }
     .control-item + .control-item { margin-top: 0.65rem; }
     .pill {
@@ -176,9 +236,9 @@
       margin: 0.75rem 0 0;
       padding: 0.65rem 0.85rem;
       border-radius: 8px;
-      background: #ecfeff;
-      border: 1px solid #a5f3fc;
-      color: #164e63;
+      background: var(--note-bg);
+      border: 1px solid var(--note-border);
+      color: var(--note-ink);
       font-size: 0.86rem;
     }
 
@@ -194,7 +254,7 @@
     }
     li + li { margin-top: 0.3rem; }
     code {
-      background: #e2e8f0;
+      background: var(--code-bg);
       padding: 0.08rem 0.32rem;
       border-radius: 4px;
       font-size: 0.84rem;
@@ -232,7 +292,22 @@
     }
     @media print {
       @page { size: auto; margin: 10mm; }
-      :root { --bg: #ffffff; --surface: #ffffff; --surface-alt: #f8fafc; }
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --ink: #0f172a;
+        --heading: #0f172a;
+        --muted: #475569;
+        --border: #cbd5e1;
+        --item-border: #dbe4f0;
+        --blue: #1d4ed8;
+        --code-bg: #e2e8f0;
+        --note-bg: #ecfeff;
+        --note-border: #a5f3fc;
+        --note-ink: #164e63;
+      }
       body { background: #ffffff; font-size: 0.86rem; line-height: 1.38; }
       main { width: 100%; margin: 0; }
       .hero {
@@ -262,6 +337,10 @@
         <p class="hero-sub">Everyday controls, screen map, USB startup check &amp; offline setup companion.</p>
       </div>
       <div class="hero-actions">
+        <button id="btn-theme" type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
         <button type="button" onclick="window.print()">Print card</button>
         <a class="btn-link" href="companion/index.html">Open Setup Companion</a>
       </div>
@@ -288,20 +367,20 @@
           <line x1="66" y1="118" x2="50" y2="54" stroke="#22c55e" stroke-width="1.6" />
           <circle cx="48" cy="44" r="10" fill="#166534" />
           <text x="48" y="47.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">1</text>
-          <text x="4" y="70" fill="#0f172a" font-size="9.5" font-weight="700">Btn A</text>
-          <text x="4" y="82" fill="#475569" font-size="8.5">Start / Pause</text>
+          <text x="4" y="70" class="svg-label" font-size="9.5" font-weight="700">Btn A</text>
+          <text x="4" y="82" class="svg-sub" font-size="8.5">Start / Pause</text>
 
           <line x1="294" y1="118" x2="310" y2="54" stroke="#2563eb" stroke-width="1.6" />
           <circle cx="312" cy="44" r="10" fill="#1d4ed8" />
           <text x="312" y="47.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">2</text>
-          <text x="308" y="70" fill="#0f172a" font-size="9.5" font-weight="700">Btn B</text>
-          <text x="308" y="82" fill="#475569" font-size="8.5">Reset / AP</text>
+          <text x="308" y="70" class="svg-label" font-size="9.5" font-weight="700">Btn B</text>
+          <text x="308" y="82" class="svg-sub" font-size="8.5">Reset / AP</text>
 
           <line x1="242" y1="196" x2="320" y2="186" stroke="#0f766e" stroke-width="1.6" />
           <circle cx="334" cy="186" r="10" fill="#0f766e" />
           <text x="334" y="189.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">3</text>
-          <text x="302" y="207" fill="#0f172a" font-size="9.5" font-weight="700">468×468</text>
-          <text x="302" y="218" fill="#475569" font-size="8.5">Touch glass</text>
+          <text x="302" y="207" class="svg-label" font-size="9.5" font-weight="700">468×468</text>
+          <text x="302" y="218" class="svg-sub" font-size="8.5">Touch glass</text>
         </svg>
         <figcaption>Circular C152 glass · monotonic tenths readout &amp; touch pills (LVGL profile)</figcaption>
       </figure>
@@ -350,5 +429,44 @@
       </section>
     </div>
   </main>
+  <script>
+    "use strict";
+    function applyTheme(mode) {
+      const dark = mode === "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      const btn = document.getElementById("btn-theme");
+      if (btn) {
+        const label = dark ? "Switch to light mode" : "Switch to dark mode";
+        btn.setAttribute("aria-pressed", dark ? "true" : "false");
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
+      }
+    }
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem("stopwatch-qrc-theme"); } catch (_) {}
+      if (saved === "dark" || saved === "light") {
+        applyTheme(saved);
+        return;
+      }
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const btn = document.getElementById("btn-theme");
+      if (btn) {
+        const label = prefersDark ? "Switch to light mode" : "Switch to dark mode";
+        btn.setAttribute("aria-pressed", prefersDark ? "true" : "false");
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
+      }
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.dataset.theme;
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const currentlyDark = cur ? cur === "dark" : prefersDark;
+      const next = currentlyDark ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem("stopwatch-qrc-theme", next); } catch (_) {}
+    }
+    initTheme();
+  </script>
 </body>
 </html>

@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Managed Feature Blueprints (`04. Documentation/BLUEPRINTS/`, `tools/project.py blueprints`, `03. Testing/host/test_blueprints.py`)**: Added versioned, copy-ready blueprints (`BP-01` QRC Light/Dark SVG Theme & UX Pack, `BP-02` Multi-Wi-Fi Storage & Strongest-RSSI Roaming, `BP-03` Emscripten WASM Browser Simulator) classified as `managed` in `tools/boilerplate-manifest.json`, plus `python tools/project.py blueprints [--mark/--unmark ID] [--json]` so existing customized sibling repos receive actionable upgrade recipes without overwriting `merge` or `project_owned` files.
+- **Light/Dark SVG Theme Toggles (`quick-reference.html`, `companion/index.html`, `03. Testing/companion/companion.test.cjs`)**: Added accessible `44×44 px` sun/moon SVG theme toggles (`prefers-color-scheme` + explicit `[data-theme]` override, forced light print CSS, zero storage writes on SoftAP hotspot origin) so new StopWatch apps inherit light/dark theming out of the box.
+
+### Upgrade notes for derived projects
+- Automatic via `python tools/project.py upgrade --apply`: installs `04. Documentation/BLUEPRINTS/**`, updated `tools/project.py`, `tools/boilerplate-manifest.json`, docs, and synced skills.
+- Run `python tools/project.py blueprints` after upgrading to inspect `BP-01`, `BP-02`, and `BP-03` and apply any relevant upgrades to customized `quick-reference.html` or firmware files, then record adoption with `python tools/project.py blueprints --mark <ID>`.
+
 ## [v1.7.10] - 2026-12-22
 
 ### Added
