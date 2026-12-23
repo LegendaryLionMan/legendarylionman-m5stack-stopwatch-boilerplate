@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Machine-Verifiable `bp-verify` Blueprint Gates (`tools/project.py`, `04. Documentation/BLUEPRINTS/`)**: Blueprints now embed ```` ```json bp-verify ```` regex checks. `project.py blueprints --mark <ID>` refuses to record incomplete implementations, `project.py blueprints --verify` checks adopted blueprints on demand, `project.py check` enforces adopted blueprints continuously, and `project.py doctor` surfaces `blueprints_pending_updates`.
+- **Managed `tools/fw_version_flags.py` & `03. Testing/host/test_wasm_sim.py`**: Added PlatformIO pre-script injecting `WATCH_FW_VERSION` from `tools/branding.json` (classified `managed` in `tools/boilerplate-manifest.json`) plus derived-safe host tests covering `fw_version_flags`, optional `simulator.html` staging, and `BP-03` template offline checks.
+- **BP-04 Blueprint (`1.0`) — Setup Hardening & Firmware Version Telemetry**: Documents strict single-object JSON parsing, `JsonString` command/action comparisons, single-trailing-`\r` serial framing, epoch-guarded SoftAP `401`/`403` recovery (preserving Setup Key on `403 ap_only`), Playwright `hotspot.test.cjs` coverage, and `WATCH_FW_VERSION` telemetry.
+
+### Changed
+- **BP-01 (`1.1` → `1.2`)**: Added QRC keyboard shortcuts (`Ctrl/Cmd+S`, `Alt+1..N`, `Esc`) and `bp-verify` requirements.
+- **BP-02 (`1.0` → `1.1`)**: Added `bp-verify` requirements for multi-Wi-Fi storage, masked JSON, async scanning, and `WATCH_WIFI_SSID_2`.
+- **BP-03 (`1.0` → `1.1`)**: Documented `--host-check`, `#ifndef LV_USE_SDL`, `-<main_wasm.cpp>`, and HTTP/HTTPS-guarded `HEAD` probe for `simulator.html`, plus `bp-verify` requirements.
+- **Contribution & Upgrade Skills (`.agents/skills/`, `.github/skills/`)**: Added mandatory `git show --stat` diff-inventory gate to `boilerplate-contribute` and mandatory `project.py blueprints --verify` + update-review step to `boilerplate-upgrade`.
+
+### Upgrade notes for derived projects
+- Automatic via `python tools/project.py upgrade --apply`: installs `tools/fw_version_flags.py`, `03. Testing/host/test_wasm_sim.py`, updated `tools/project.py`, `BP-01..04`, and mirrored skills.
+- Run `python tools/project.py blueprints` and `python tools/project.py blueprints --verify` after upgrading to inspect any `update-available` or missing `bp-verify` requirements.
+
 ## [v1.7.13] - 2026-12-23
 
 ### Changed
