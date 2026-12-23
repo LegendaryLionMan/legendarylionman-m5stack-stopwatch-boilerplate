@@ -62,6 +62,8 @@ class BlueprintsTests(unittest.TestCase):
             self.assertNotIn("BP-01", res2.get("blueprints", {}))
 
     def test_boilerplate_qrc_and_companion_have_accessible_theme_toggles(self):
+        if project.read_status(ROOT).get("kind") != "template":
+            self.skipTest("Template-only starter QRC/companion theme test")
         qrc = (ROOT / "quick-reference.html").read_text(encoding="utf-8")
         self.assertIn('id="btn-theme"', qrc)
         self.assertIn(':root[data-theme="dark"]', qrc)
