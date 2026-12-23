@@ -6,12 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [v1.7.13] - 2026-12-23
+
 ### Changed
 - **BP-01 Blueprint (`1.0` → `1.1`)**: Added World City / Timezone `<optgroup>` dropdown (34 world cities) + offline `IANA_TO_POSIX_TZ` browser timezone detection (plus compact 14-city embedded SoftAP portal dropdown) and Live Telemetry `Auto-Refresh: OFF / ON (2s)` toggle with in-flight guard and disconnect cleanup.
 
 ### Upgrade notes for derived projects
 - Automatic via `python tools/project.py upgrade --apply`: updates `04. Documentation/BLUEPRINTS/BP-01-qrc-theme-ux.md` and `README.md`.
 - Run `python tools/project.py blueprints` — projects on `BP-01` `1.0` will show `1.0->1.1 update-available`; add the dropdown/auto-refresh controls and run `python tools/project.py blueprints --mark BP-01`.
+
+### Pull requests
+- docs(blueprints): bump BP-01 to v1.1 (world city/timezone dropdown & auto-refresh) (#75)
 
 ## [v1.7.12] - 2026-12-23
 
